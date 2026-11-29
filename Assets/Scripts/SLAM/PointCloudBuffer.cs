@@ -119,6 +119,9 @@ namespace NightWarden.SLAM
         /// </summary>
         public void AddPoint(Vector3 position, Color color)
         {
+            if (_ringBuffer == null || _particlesByChunk == null) InitializeBuffers();
+            if (_ringBuffer == null || _particlesByChunk == null) return;
+
             int index = _headIndex;
             _ringBuffer[index] = new PointData
             {
@@ -130,14 +133,20 @@ namespace NightWarden.SLAM
             int chunkIndex = index / ChunkSize;
             int localIndex = index % ChunkSize;
 
-            ref var particle = ref _particlesByChunk[chunkIndex][localIndex];
-            particle.position = position;
-            particle.startColor = color;
-            particle.startSize = pointSize;
-            particle.remainingLifetime = 99999f;
-            particle.startLifetime = 99999f;
+            if (chunkIndex < _particlesByChunk.Length && _particlesByChunk[chunkIndex] != null)
+            {
+                ref var particle = ref _particlesByChunk[chunkIndex][localIndex];
+                particle.position = position;
+                particle.startColor = color;
+                particle.startSize = pointSize;
+                particle.remainingLifetime = 99999f;
+                particle.startLifetime = 99999f;
 
-            _chunkDirty[chunkIndex] = true;
+                if (_chunkDirty != null && chunkIndex < _chunkDirty.Length)
+                {
+                    _chunkDirty[chunkIndex] = true;
+                }
+            }
 
             _headIndex = (_headIndex + 1) % maxPoints;
             if (_totalPointsCount < maxPoints) _totalPointsCount++;
@@ -145,6 +154,9 @@ namespace NightWarden.SLAM
 
         private void LateUpdate()
         {
+            if (_ringBuffer == null || _particlesByChunk == null || _particleSystems == null) return;
+            if (_numChunks <= 0 || _totalPointsCount <= 0) return;
+
             // Periodically fade older points gently down toward minAlpha over fadeDuration
             _fadeTimer += Time.deltaTime;
             if (_fadeTimer >= 0.35f && _totalPointsCount > 0 && _numChunks > 0)
@@ -157,28 +169,35 @@ namespace NightWarden.SLAM
                     ? ChunkSize
                     : Mathf.Max(0, _totalPointsCount - c * ChunkSize);
 
-                if (activeInChunk > 0 && fadeDuration > 0.1f)
+                if (activeInChunk > 0 && fadeDuration > 0.1f && c < _particlesByChunk.Length && _particlesByChunk[c] != null)
                 {
                     float now = Time.time;
                     int baseIdx = c * ChunkSize;
+                    var chunkParticles = _particlesByChunk[c];
                     for (int j = 0; j < activeInChunk; j++)
                     {
-                        var data = _ringBuffer[baseIdx + j];
+                        int ringIdx = baseIdx + j;
+                        if (ringIdx >= _ringBuffer.Length) break;
+
+                        var data = _ringBuffer[ringIdx];
                         float age = now - data.Timestamp;
                         float ageFactor = Mathf.Clamp01(age / fadeDuration);
                         Color col = data.Color;
                         col.a = Mathf.Lerp(data.Color.a, data.Color.a * minAlpha, ageFactor);
-                        _particlesByChunk[c][j].startColor = col;
-                        _particlesByChunk[c][j].remainingLifetime = 99999f;
+                        chunkParticles[j].startColor = col;
+                        chunkParticles[j].remainingLifetime = 99999f;
                     }
-                    _chunkDirty[c] = true;
+                    if (_chunkDirty != null && c < _chunkDirty.Length)
+                    {
+                        _chunkDirty[c] = true;
+                    }
                 }
             }
 
             // Stream updated particle buffers to GPU
             for (int i = 0; i < _numChunks; i++)
             {
-                if (_chunkDirty[i])
+                if (_chunkDirty != null && _chunkDirty[i] && i < _particleSystems.Length && _particleSystems[i] != null && i < _particlesByChunk.Length && _particlesByChunk[i] != null)
                 {
                     int activeInChunk = (_totalPointsCount >= (i + 1) * ChunkSize)
                         ? ChunkSize

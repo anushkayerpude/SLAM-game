@@ -41,9 +41,7 @@ namespace NightWarden.AI
         [Header("Bomb Haunting Behavior")]
         [SerializeField] private BombObjective assignedBomb;
         [SerializeField] private float bombHauntRadius = 9.5f; // Wider orbital perimeter around bomb giving player sneaking windows
-        [SerializeField] private float bombDetectRange = 7.5f; // Standing detection range (reduced to 4.5m when crouched)
         private float _bombOrbitAngle = 0f;
-        private float _defuseAlertTimer = 0f;
 
         [Header("Vision & Detection Grace Period")]
         [SerializeField] private float visionRange = 12f;
@@ -252,7 +250,13 @@ namespace NightWarden.AI
                 {
                     _isStunned = false;
                     _detectionProgress = 0f;
-                    if (_agent.isOnNavMesh) _agent.isStopped = false;
+                    if (_playerTransform == null)
+            {
+                var p = GameObject.FindWithTag("Player");
+                if (p != null) _playerTransform = p.transform;
+            }
+
+            if (_agent.isOnNavMesh) _agent.isStopped = false;
                     if (_flashlight != null)
                     {
                         _flashlight.intensity = 3.8f;
@@ -261,6 +265,12 @@ namespace NightWarden.AI
                     TransitionTo(GuardState.Search);
                 }
                 return;
+            }
+
+            if (_playerTransform == null)
+            {
+                var p = GameObject.FindWithTag("Player");
+                if (p != null) _playerTransform = p.transform;
             }
 
             if (_agent.isOnNavMesh) _agent.isStopped = false;
@@ -329,16 +339,18 @@ namespace NightWarden.AI
 
         private bool IsPlayerDefusing()
         {
-            if (_playerTransform == null) return false;
-            if (assignedBomb != null && !assignedBomb.IsDefused && assignedBomb.IsPlayerInRange && WardenInput.GetDefuseHeld())
+            if (_playerTransform == null || !WardenInput.GetDefuseHeld()) return false;
+
+            if (assignedBomb != null && !assignedBomb.IsDefused && assignedBomb.IsPlayerInRange)
             {
                 return true;
             }
 
-            var bombs = FindObjectsByType<BombObjective>();
-            foreach (var b in bombs)
+            var bombs = BombObjective.AllBombs;
+            for (int i = 0; i < bombs.Count; i++)
             {
-                if (b != null && !b.IsDefused && b.IsPlayerInRange && WardenInput.GetDefuseHeld())
+                var b = bombs[i];
+                if (b != null && !b.IsDefused && b.IsPlayerInRange)
                 {
                     return true;
                 }

@@ -22,6 +22,9 @@ namespace NightWarden.Objectives
         [SerializeField] private AudioClip defusedSound;
         [SerializeField] private Light hazardLight;
 
+        private static readonly System.Collections.Generic.List<BombObjective> _allBombs = new System.Collections.Generic.List<BombObjective>();
+        public static System.Collections.Generic.IReadOnlyList<BombObjective> AllBombs => _allBombs;
+
         private float _currentDefuseProgress = 0f;
         private bool _isDefused = false;
         private bool _isBeingDefused = false;
@@ -31,6 +34,16 @@ namespace NightWarden.Objectives
         public bool IsDefused => _isDefused;
         public float DefuseProgressNormalized => Mathf.Clamp01(_currentDefuseProgress / defuseTimeRequired);
         public bool IsPlayerInRange { get; private set; }
+
+        private void OnEnable()
+        {
+            if (!_allBombs.Contains(this)) _allBombs.Add(this);
+        }
+
+        private void OnDisable()
+        {
+            _allBombs.Remove(this);
+        }
 
         public void Configure(float timeRequired, float range)
         {
@@ -84,7 +97,15 @@ namespace NightWarden.Objectives
 
         private void Update()
         {
-            if (_isDefused || _playerTransform == null) return;
+            if (_isDefused) return;
+
+            if (_playerTransform == null)
+            {
+                var p = GameObject.FindWithTag("Player");
+                if (p != null) _playerTransform = p.transform;
+                if (_playerTransform == null) return;
+            }
+
             if (GameManager.Instance != null && GameManager.Instance.CurrentState != GameState.Playing)
             {
                 _isBeingDefused = false;

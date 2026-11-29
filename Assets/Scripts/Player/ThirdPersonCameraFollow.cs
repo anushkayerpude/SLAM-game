@@ -58,7 +58,12 @@ namespace NightWarden.Player
 
         private void LateUpdate()
         {
-            if (target == null) return;
+            if (target == null)
+            {
+                var player = GameObject.FindWithTag("Player");
+                if (player != null) target = player.transform;
+                if (target == null) return;
+            }
 
             if (GameManager.Instance != null && GameManager.Instance.CurrentState != GameState.Playing)
             {

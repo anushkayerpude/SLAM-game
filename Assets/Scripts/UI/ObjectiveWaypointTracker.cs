@@ -185,6 +185,11 @@ namespace NightWarden.UI
                 if (player != null) _playerTransform = player.transform;
             }
 
+            if (_bombs.Count == 0 || _bombs.Exists(b => b == null) || _extraction == null)
+            {
+                RefreshObjectives();
+            }
+
             if (_bannerTimer > 0f) _bannerTimer -= Time.deltaTime;
             if (_smokeAlertTimer > 0f) _smokeAlertTimer -= Time.deltaTime;
             if (_empPurgeTimer > 0f) _empPurgeTimer -= Time.deltaTime;
@@ -218,7 +223,8 @@ namespace NightWarden.UI
                 float width = 640f;
                 float height = 44f;
                 Rect rect = new Rect((Screen.width - width) * 0.5f, 75f, width, height);
-                GUI.Box(rect, "MISSION: Track down & defuse 3 explosive devices. Press [Q] to scan.", _bannerStyle);
+                int total = GameManager.Instance != null ? GameManager.Instance.TotalBombs : 5;
+                GUI.Box(rect, $"MISSION: Track down & defuse all {total} dirty bomb cores. Press [Q] to scan.", _bannerStyle);
             }
         }
 

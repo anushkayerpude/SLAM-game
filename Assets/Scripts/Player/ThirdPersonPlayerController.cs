@@ -87,13 +87,19 @@ namespace NightWarden.Player
             // Automatic safety catch if player drops off the world into the void
             if (transform.position.y < fallDeathThreshold)
             {
-                Respawn();
+                Vector3 safePos = (GameManager.Instance != null)
+                    ? GameManager.Instance.GetSafeRespawnPosition(transform.position)
+                    : defaultSpawnPosition;
+                Respawn(safePos);
             }
 
             // Manual respawn on 'R' key
             if (WardenInput.GetRespawnDown())
             {
-                Respawn();
+                Vector3 safePos = (GameManager.Instance != null)
+                    ? GameManager.Instance.GetSafeRespawnPosition(transform.position)
+                    : defaultSpawnPosition;
+                Respawn(safePos);
             }
         }
 

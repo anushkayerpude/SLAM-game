@@ -68,7 +68,7 @@ To deactivate the planetary detonation grid, Batman must infiltrate and neutrali
 
 ## 💀 THREAT INTEL: SPECTRAL GHOSTS (INSTANT KILL)
 
-> ⚠️ **LETHAL PASS-BY RULE**: Brushing against or passing within **2.2 meters** of any ghost results in **IMMEDIATE DEATH**. You are eliminated without second chances and cast back to spawn!
+> ⚠️ **LETHAL PASS-BY RULE**: Brushing against or touching any roaming ghost results in **IMMEDIATE DEFEAT**! You are respawned safely at the nearest sector checkpoint while all defused bombs remain permanently saved!
 
 ```text
  ┌── [SPECTRAL PHANTOM PROFILE] ──────────────────────────────────────────────────────────┐

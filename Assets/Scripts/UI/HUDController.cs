@@ -141,6 +141,9 @@ namespace NightWarden.UI
 
         private void UpdateHUD()
         {
+            if (_echoPulse == null) _echoPulse = FindAnyObjectByType<EchoPulse>();
+            if (_takedownAction == null) _takedownAction = FindAnyObjectByType<TakedownAction>();
+
             // 1. Battery Gauge
             if (_echoPulse != null && batterySlider != null)
             {
