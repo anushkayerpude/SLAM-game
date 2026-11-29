@@ -103,8 +103,11 @@ namespace NightWarden.Player
                 return;
             }
 
-            // Handle mouse orbit input via unified input handler
-            Vector2 mouseDelta = WardenInput.GetMouseDelta();
+            // Handle mouse orbit input via unified input handler.
+            // When cursor is unlocked (e.g. WebGL / itch.io iframe), require holding left/right mouse button to orbit
+            // so moving the cursor to UI buttons doesn't spin the camera.
+            bool allowMouseOrbit = Cursor.lockState == CursorLockMode.Locked || WardenInput.IsMouseOrbitHeld();
+            Vector2 mouseDelta = allowMouseOrbit ? WardenInput.GetMouseDelta() : Vector2.zero;
 
             if (mouseDelta.sqrMagnitude > 0.001f)
             {
