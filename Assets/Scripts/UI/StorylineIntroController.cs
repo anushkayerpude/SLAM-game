@@ -581,34 +581,33 @@ namespace NightWarden.UI
             _creditsScreenCanvasGroup = creditsObj.AddComponent<CanvasGroup>();
             _creditsScreenCanvasGroup.alpha = 0f;
 
-            // Centered Content Box — GTA 6 Style Scale Push Target
+            // Centered Content Box — shifted up to create breathing room above "press enter" prompt
             GameObject centerBox = new GameObject("CreditsCenterBox");
             centerBox.transform.SetParent(creditsObj.transform, false);
             _creditsCenterBoxRect = centerBox.AddComponent<RectTransform>();
-            _creditsCenterBoxRect.anchoredPosition = new Vector2(0f, 10f);
+            _creditsCenterBoxRect.anchoredPosition = new Vector2(0f, 70f);  // raised from 10 → 70
             _creditsCenterBoxRect.sizeDelta = new Vector2(1200f, 650f);
 
-            // 1. Center Top: "directed & developed" in Dancing Script cursive — matches GTA 6 reference
-            //    Large, light pink-magenta, italic script font above the bold name
-            var directedLabel = CreateLabel(centerBox.transform, "directed & developed",
+            // 1. "directed & developed by" — Dancing Script cursive, pink-magenta italic
+            var directedLabel = CreateLabel(centerBox.transform, "directed & developed by",
                 cursiveFont, 54, FontStyle.Italic, ColNudeMagentaItalic,
-                new Vector2(0f, 50f), new Vector2(1000f, 76f));
+                new Vector2(0f, 46f), new Vector2(1050f, 76f));
             var dirShadow = directedLabel.gameObject.AddComponent<Shadow>();
             dirShadow.effectColor = new Color(0.08f, 0.02f, 0.05f, 0.80f);
             dirShadow.effectDistance = new Vector2(3f, -3f);
 
-            // 2. Center: "anushka yerpude" — large bold white/cream name block (GTA 6 style)
-            var nameLabel = CreateLabel(centerBox.transform, "ANUSHKA YERPUDE",
-                font, 72, FontStyle.Bold, ColBlushCream,
-                new Vector2(0f, -32f), new Vector2(1100f, 95f));
+            // 2. "anushka yerpude" — lowercase, 72px, Regular weight (commanding but not heavy-bold)
+            var nameLabel = CreateLabel(centerBox.transform, "anushka yerpude",
+                font, 72, FontStyle.Normal, ColBlushCream,
+                new Vector2(0f, -36f), new Vector2(1100f, 95f));
             var nameShadow = nameLabel.gameObject.AddComponent<Shadow>();
-            nameShadow.effectColor = new Color(0.06f, 0.02f, 0.05f, 0.95f);
+            nameShadow.effectColor = new Color(0.06f, 0.02f, 0.05f, 0.92f);
             nameShadow.effectDistance = new Vector2(4f, -4f);
 
-            // 3. Middle Prompt: "press enter to console ➔" — steady italic, no flicker
+            // 3. "press enter to console ➔" — pushed further down for clear separation from name
             _creditsPromptLabel = CreateLabel(centerBox.transform, "press enter to console  ➔",
                 font, 18, FontStyle.Italic, ColNudishMagenta,
-                new Vector2(0f, -130f), new Vector2(600f, 32f));
+                new Vector2(0f, -160f), new Vector2(600f, 32f));
             var promptShadow = _creditsPromptLabel.gameObject.AddComponent<Shadow>();
             promptShadow.effectColor = new Color(0.05f, 0.02f, 0.04f, 0.85f);
             promptShadow.effectDistance = new Vector2(1.5f, -1.5f);
@@ -620,7 +619,7 @@ namespace NightWarden.UI
             blRect.anchorMin = Vector2.zero;
             blRect.anchorMax = Vector2.zero;
             blRect.pivot = Vector2.zero;
-            blRect.anchoredPosition = new Vector2(95f, 145f);
+            blRect.anchoredPosition = new Vector2(95f, 95f);   // symmetric Y with bottom-right
             blRect.sizeDelta = new Vector2(400f, 36f);
 
             if (_sprGithubLogo != null)
@@ -668,7 +667,7 @@ namespace NightWarden.UI
             brRect.anchorMin = new Vector2(1f, 0f);
             brRect.anchorMax = new Vector2(1f, 0f);
             brRect.pivot = new Vector2(1f, 0f);
-            brRect.anchoredPosition = new Vector2(-95f, 145f);
+            brRect.anchoredPosition = new Vector2(-95f, 95f);  // symmetric Y with bottom-left
             brRect.sizeDelta = new Vector2(400f, 85f);
 
             string brText = "web development project\nmade using\nunity";
