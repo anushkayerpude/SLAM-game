@@ -331,6 +331,9 @@ namespace NightWarden.UI
             _audioSource.ignoreListenerPause = true;
 
             Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            // Load Dancing Script for the cursive credits label
+            Font cursiveFont = Resources.Load<Font>("Fonts/DancingScript-Regular");
+            if (cursiveFont == null) cursiveFont = font; // fallback to Arial if not found
 
             // --- 1. FULLSCREEN VIGNETTE OVERLAY ---
             GameObject overlay = new GameObject("Overlay_Vignette");
@@ -369,7 +372,7 @@ namespace NightWarden.UI
             _titleScreenObj = BuildTitleScreenUI(_canvasObj.transform, font);
 
             // --- 2.6 FULLSCREEN DIRECTOR & DEVELOPER CREDITS SCREEN ---
-            _creditsScreenObj = BuildCreditsScreenUI(_canvasObj.transform, font);
+            _creditsScreenObj = BuildCreditsScreenUI(_canvasObj.transform, font, cursiveFont);
             _creditsScreenObj.SetActive(false);
 
             // --- 2.8 DIFFICULTY SELECTION CARD ---
@@ -563,8 +566,10 @@ namespace NightWarden.UI
             return titleObj;
         }
 
-        private GameObject BuildCreditsScreenUI(Transform parent, Font font)
+        private GameObject BuildCreditsScreenUI(Transform parent, Font font, Font cursiveFont = null)
         {
+            if (cursiveFont == null) cursiveFont = font;
+
             GameObject creditsObj = new GameObject("CreditsScreen_Cinematic");
             creditsObj.transform.SetParent(parent, false);
             var cRect = creditsObj.AddComponent<RectTransform>();
@@ -583,23 +588,27 @@ namespace NightWarden.UI
             _creditsCenterBoxRect.anchoredPosition = new Vector2(0f, 10f);
             _creditsCenterBoxRect.sizeDelta = new Vector2(1200f, 650f);
 
-            // 1. Center Top: "directed & developed" in nude magenta italic (cursive style like reference image)
-            var directedLabel = CreateLabel(centerBox.transform, "directed & developed", font, 26, FontStyle.Italic,
-                ColNudishMagenta, new Vector2(0f, 40f), new Vector2(900f, 36f));
+            // 1. Center Top: "directed & developed" in Dancing Script cursive — matches GTA 6 reference
+            //    Large, light pink-magenta, italic script font above the bold name
+            var directedLabel = CreateLabel(centerBox.transform, "directed & developed",
+                cursiveFont, 54, FontStyle.Italic, ColNudeMagentaItalic,
+                new Vector2(0f, 50f), new Vector2(1000f, 76f));
             var dirShadow = directedLabel.gameObject.AddComponent<Shadow>();
-            dirShadow.effectColor = new Color(0.08f, 0.02f, 0.05f, 0.95f);
-            dirShadow.effectDistance = new Vector2(2f, -2f);
+            dirShadow.effectColor = new Color(0.08f, 0.02f, 0.05f, 0.80f);
+            dirShadow.effectDistance = new Vector2(3f, -3f);
 
-            // 2. Center Under: "anushka yerpude" in small letters (lowercase, matching Phil Hooker reference)
-            var nameLabel = CreateLabel(centerBox.transform, "anushka yerpude", font, 52, FontStyle.Bold,
-                ColBlushCream, new Vector2(0f, -10f), new Vector2(1100f, 75f));
+            // 2. Center: "anushka yerpude" — large bold white/cream name block (GTA 6 style)
+            var nameLabel = CreateLabel(centerBox.transform, "ANUSHKA YERPUDE",
+                font, 72, FontStyle.Bold, ColBlushCream,
+                new Vector2(0f, -32f), new Vector2(1100f, 95f));
             var nameShadow = nameLabel.gameObject.AddComponent<Shadow>();
             nameShadow.effectColor = new Color(0.06f, 0.02f, 0.05f, 0.95f);
-            nameShadow.effectDistance = new Vector2(3f, -3f);
+            nameShadow.effectDistance = new Vector2(4f, -4f);
 
-            // 3. Middle Prompt: "press enter to console ➔" in italic between name and bottom texts
-            _creditsPromptLabel = CreateLabel(centerBox.transform, "press enter to console ➔", font, 18, FontStyle.Italic,
-                ColNudishMagenta, new Vector2(0f, -115f), new Vector2(600f, 32f));
+            // 3. Middle Prompt: "press enter to console ➔" — steady italic, no flicker
+            _creditsPromptLabel = CreateLabel(centerBox.transform, "press enter to console  ➔",
+                font, 18, FontStyle.Italic, ColNudishMagenta,
+                new Vector2(0f, -130f), new Vector2(600f, 32f));
             var promptShadow = _creditsPromptLabel.gameObject.AddComponent<Shadow>();
             promptShadow.effectColor = new Color(0.05f, 0.02f, 0.04f, 0.85f);
             promptShadow.effectDistance = new Vector2(1.5f, -1.5f);
@@ -1625,6 +1634,10 @@ namespace NightWarden.UI
             txt.text = content;
             return txt;
         }
+
+        // Alias that accepts a custom font override (e.g. Dancing Script cursive for credits)
+        private Text CreateLabelWithFont(Transform parent, string content, Font font, int size, FontStyle style, Color color, Vector2 pos, Vector2 boxSize, TextAnchor alignment = TextAnchor.MiddleCenter)
+            => CreateLabel(parent, content, font, size, style, color, pos, boxSize, alignment);
 
         private void CreateBar(Transform parent, Vector2 anchoredPos, Vector2 size, Color color)
         {
