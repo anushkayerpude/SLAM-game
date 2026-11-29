@@ -240,9 +240,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NightWarden.Audio.OminousSoundtrackManager
   ambientMusicClip: {fileID: 8300000, guid: 27a83e8f8766b418994ecc6e24f42ca0, type: 3}
-  baseVolume: 0.6
-  detectionVolume: 0.72
-  chaseVolume: 0.86
+  baseVolume: 0.42
+  detectionVolume: 0.5
+  chaseVolume: 0.58
   volumeTransitionSpeed: 1.6
 --- !u!82 &23588642
 AudioSource:
@@ -3112,6 +3112,9 @@ MonoBehaviour:
   searchDuration: 5
   hearingThreshold: 0.2
   attackRange: 1.6
+  assignedBomb: {fileID: 0}
+  bombHauntRadius: 6.5
+  bombDetectRange: 10.5
   visionRange: 12
   visionFov: 75
   visionObstacleLayers:
@@ -10948,6 +10951,9 @@ MonoBehaviour:
   searchDuration: 5
   hearingThreshold: 0.2
   attackRange: 1.6
+  assignedBomb: {fileID: 0}
+  bombHauntRadius: 6.5
+  bombDetectRange: 10.5
   visionRange: 12
   visionFov: 75
   visionObstacleLayers:
@@ -16229,6 +16235,9 @@ MonoBehaviour:
   searchDuration: 5
   hearingThreshold: 0.2
   attackRange: 1.6
+  assignedBomb: {fileID: 0}
+  bombHauntRadius: 6.5
+  bombDetectRange: 10.5
   visionRange: 12
   visionFov: 75
   visionObstacleLayers:
@@ -20729,6 +20738,9 @@ MonoBehaviour:
   searchDuration: 5
   hearingThreshold: 0.2
   attackRange: 1.6
+  assignedBomb: {fileID: 0}
+  bombHauntRadius: 6.5
+  bombDetectRange: 10.5
   visionRange: 12
   visionFov: 75
   visionObstacleLayers:

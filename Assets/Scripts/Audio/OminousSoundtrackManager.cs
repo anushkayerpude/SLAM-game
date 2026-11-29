@@ -19,14 +19,14 @@ namespace NightWarden.Audio
 
         [Header("Audio Configuration")]
         [SerializeField] private AudioClip ambientMusicClip;
-        [SerializeField] private float baseVolume = 0.60f;
-        [SerializeField] private float detectionVolume = 0.72f;
-        [SerializeField] private float chaseVolume = 0.86f;
+        [SerializeField] private float baseVolume = 0.42f;
+        [SerializeField] private float detectionVolume = 0.50f;
+        [SerializeField] private float chaseVolume = 0.58f;
         [SerializeField] private float volumeTransitionSpeed = 1.6f;
 
         private AudioSource _audioSource;
         private List<GuardAI> _activeGuards = new List<GuardAI>();
-        private float _targetVolume = 0.60f;
+        private float _targetVolume = 0.42f;
 
         public AudioSource Source => _audioSource;
 
