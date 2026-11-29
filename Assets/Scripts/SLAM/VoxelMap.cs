@@ -22,7 +22,7 @@ namespace NightWarden.SLAM
 
         [Header("Voxel Configuration")]
         [SerializeField] private float voxelSize = 0.5f;
-        [SerializeField] private int maxRaySteps = 80;
+        [SerializeField] private int maxRaySteps = 160;
 
         private readonly Dictionary<Vector3Int, VoxelState> _grid = new Dictionary<Vector3Int, VoxelState>();
 
@@ -72,9 +72,9 @@ namespace NightWarden.SLAM
             if (distance < 0.001f) return;
             direction /= distance;
 
-            int stepX = direction.x > 0 ? 1 : (direction.x < 0 ? -1 : 0);
-            int stepY = direction.y > 0 ? 1 : (direction.y < 0 ? -1 : 0);
-            int stepZ = direction.z > 0 ? 1 : (direction.z < 0 ? -1 : 0);
+            int stepX = direction.x > 1e-5f ? 1 : (direction.x < -1e-5f ? -1 : 0);
+            int stepY = direction.y > 1e-5f ? 1 : (direction.y < -1e-5f ? -1 : 0);
+            int stepZ = direction.z > 1e-5f ? 1 : (direction.z < -1e-5f ? -1 : 0);
 
             float tDeltaX = stepX != 0 ? Mathf.Abs(voxelSize / direction.x) : float.MaxValue;
             float tDeltaY = stepY != 0 ? Mathf.Abs(voxelSize / direction.y) : float.MaxValue;

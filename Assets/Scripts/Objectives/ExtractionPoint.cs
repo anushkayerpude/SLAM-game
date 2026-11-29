@@ -201,7 +201,10 @@ namespace NightWarden.Objectives
             psObj.transform.localPosition = new Vector3(0f, 1.5f, 0f);
 
             _celebrationParticles = psObj.AddComponent<ParticleSystem>();
+            _celebrationParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
             var main = _celebrationParticles.main;
+            main.playOnAwake = false;
             main.duration = 4.0f;
             main.loop = true;
             main.startLifetime = 2.2f;
@@ -224,6 +227,7 @@ namespace NightWarden.Objectives
             shape.rotation = new Vector3(-90f, 0f, 0f);
 
             psObj.layer = 2;
+            _celebrationParticles.Play();
         }
 
         private AudioClip CreateVictoryFanfareClip()

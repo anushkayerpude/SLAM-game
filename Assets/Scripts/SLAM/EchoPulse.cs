@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using NightWarden.Core;
 using NightWarden.Stealth;
 using NightWarden.Player;
 
@@ -55,11 +56,18 @@ namespace NightWarden.SLAM
         public float CooldownRemaining => Mathf.Max(0f, cooldownDuration - (Time.time - _lastPulseTime));
         public float CooldownNormalized => Mathf.Clamp01((Time.time - _lastPulseTime) / cooldownDuration);
         public bool CanPulse => CooldownRemaining <= 0f && _currentBattery >= pulseBatteryCost;
+        public bool IsPulseActive => _isPulseActive;
 
         private void Awake()
         {
             _currentBattery = maxBattery;
             if (audioSource == null) audioSource = GetComponent<AudioSource>();
+            if (audioSource == null)
+            {
+                audioSource = gameObject.AddComponent<AudioSource>();
+                audioSource.spatialBlend = 0.0f;
+                audioSource.volume = 0.55f;
+            }
             _lastPosition = transform.position;
 
             if (pulseSound == null)
@@ -88,6 +96,11 @@ namespace NightWarden.SLAM
 
         private void Update()
         {
+            if (GameManager.Instance != null && GameManager.Instance.CurrentState != GameState.Playing)
+            {
+                return;
+            }
+
             // Trigger Echo Pulse on Q via unified input handler
             if (WardenInput.GetPulseDown() && CanPulse)
             {
@@ -107,12 +120,40 @@ namespace NightWarden.SLAM
                 float distMoved = Vector3.Distance(transform.position, _lastPosition);
                 _lastPosition = transform.position;
 
-                if (_passiveSonarTimer <= 0f && (distMoved > 0.04f || Input.anyKey))
+                if (_passiveSonarTimer <= 0f && (distMoved > 0.04f || WardenInput.AnyMovementOrActionKey()))
                 {
                     _passiveSonarTimer = passiveSonarInterval;
                     TriggerPassiveMicroSonar();
                 }
             }
+        }
+
+        private bool CastIgnoringPlayer(Vector3 origin, Vector3 direction, out RaycastHit hit, float range)
+        {
+            int mask = hitLayers & ~(1 << 2);
+            Vector3 curOrigin = origin;
+            float remaining = range;
+
+            for (int attempt = 0; attempt < 3 && remaining > 0.05f; attempt++)
+            {
+                if (!Physics.Raycast(curOrigin, direction, out hit, remaining, mask, QueryTriggerInteraction.Ignore))
+                {
+                    return false;
+                }
+
+                if (hit.collider.transform.root == transform.root || hit.collider.CompareTag("Player"))
+                {
+                    float step = hit.distance + 0.05f;
+                    curOrigin += direction * step;
+                    remaining -= step;
+                    continue;
+                }
+
+                return true;
+            }
+
+            hit = default;
+            return false;
         }
 
         private void TriggerPassiveMicroSonar()
@@ -125,7 +166,7 @@ namespace NightWarden.SLAM
                 float rad = i * angleStep * Mathf.Deg2Rad;
                 Vector3 dir = new Vector3(Mathf.Cos(rad), -0.15f, Mathf.Sin(rad)).normalized;
 
-                if (Physics.Raycast(origin, dir, out RaycastHit hit, passiveSonarRange, hitLayers, QueryTriggerInteraction.Ignore))
+                if (CastIgnoringPlayer(origin, dir, out RaycastHit hit, passiveSonarRange))
                 {
                     Color pointColor = environmentColor;
                     if (hit.collider.CompareTag("Bomb")) pointColor = bombColor;
@@ -178,7 +219,7 @@ namespace NightWarden.SLAM
                     radius * Mathf.Sin(theta)
                 ).normalized;
 
-                if (Physics.Raycast(origin, direction, out RaycastHit hit, maxRange, hitLayers, QueryTriggerInteraction.Ignore))
+                if (CastIgnoringPlayer(origin, direction, out RaycastHit hit, maxRange))
                 {
                     Color pointColor = environmentColor;
 

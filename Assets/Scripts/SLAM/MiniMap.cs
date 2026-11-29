@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using NightWarden.Core;
 using NightWarden.Player;
 
 namespace NightWarden.SLAM
@@ -29,6 +30,7 @@ namespace NightWarden.SLAM
 
         private Texture2D _mapTexture;
         private Color32[] _pixelBuffer;
+        private VoxelState[] _cellStates;
         private float _lastUpdateTime;
         private Transform _playerTransform;
         private bool _isOpen = false;
@@ -42,6 +44,7 @@ namespace NightWarden.SLAM
             };
 
             _pixelBuffer = new Color32[resolution * resolution];
+            _cellStates = new VoxelState[resolution * resolution];
             ClearBuffer();
 
             if (minimapImage != null)
@@ -63,6 +66,16 @@ namespace NightWarden.SLAM
 
         private void Update()
         {
+            if (GameManager.Instance != null && GameManager.Instance.CurrentState != GameState.Playing)
+            {
+                if (_isOpen)
+                {
+                    _isOpen = false;
+                    if (minimapPanel != null) minimapPanel.SetActive(false);
+                }
+                return;
+            }
+
             if (WardenInput.GetMapToggleDown())
             {
                 ToggleMiniMap();
@@ -97,6 +110,7 @@ namespace NightWarden.SLAM
             for (int i = 0; i < _pixelBuffer.Length; i++)
             {
                 _pixelBuffer[i] = unk;
+                _cellStates[i] = VoxelState.Unknown;
             }
         }
 
@@ -129,10 +143,12 @@ namespace NightWarden.SLAM
                     int idx = py * resolution + px;
                     if (kvp.Value == VoxelState.Occupied)
                     {
+                        _cellStates[idx] = VoxelState.Occupied;
                         _pixelBuffer[idx] = occCol;
                     }
-                    else if (kvp.Value == VoxelState.Free && _pixelBuffer[idx].a != occCol.a)
+                    else if (kvp.Value == VoxelState.Free && _cellStates[idx] != VoxelState.Occupied)
                     {
+                        _cellStates[idx] = VoxelState.Free;
                         _pixelBuffer[idx] = freeCol;
                     }
                 }

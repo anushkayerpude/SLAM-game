@@ -45,8 +45,8 @@ namespace NightWarden.UI
 
         private void Start()
         {
-            _echoPulse = FindFirstObjectByType<EchoPulse>();
-            _takedownAction = FindFirstObjectByType<TakedownAction>();
+            _echoPulse = FindAnyObjectByType<EchoPulse>();
+            _takedownAction = FindAnyObjectByType<TakedownAction>();
 
             if (GameManager.Instance != null)
             {
@@ -212,7 +212,7 @@ namespace NightWarden.UI
 
         private void EnsureEventSystemExists()
         {
-            if (FindFirstObjectByType<EventSystem>() != null) return;
+            if (FindAnyObjectByType<EventSystem>() != null) return;
 
             GameObject esObj = new GameObject("EventSystem");
             esObj.AddComponent<EventSystem>();

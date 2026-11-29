@@ -42,7 +42,15 @@ namespace NightWarden.Objectives
         {
             var player = GameObject.FindWithTag("Player");
             if (player != null) _playerTransform = player.transform;
+
             if (audioSource == null) audioSource = GetComponent<AudioSource>();
+            if (audioSource == null)
+            {
+                audioSource = gameObject.AddComponent<AudioSource>();
+                audioSource.spatialBlend = 0.0f;
+                audioSource.volume = 0.7f;
+            }
+
             if (hazardLight == null) hazardLight = GetComponentInChildren<Light>();
 
             if (defusedSound == null)
@@ -77,6 +85,12 @@ namespace NightWarden.Objectives
         private void Update()
         {
             if (_isDefused || _playerTransform == null) return;
+            if (GameManager.Instance != null && GameManager.Instance.CurrentState != GameState.Playing)
+            {
+                _isBeingDefused = false;
+                IsPlayerInRange = false;
+                return;
+            }
 
             // Pulse Hazard Light to make bomb easily visible in the dark
             if (hazardLight != null)

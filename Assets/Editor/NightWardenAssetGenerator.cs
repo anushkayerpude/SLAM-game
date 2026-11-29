@@ -816,6 +816,7 @@ namespace NightWarden.EditorTools
             psr.renderMode = ParticleSystemRenderMode.Stretch;
             psr.lengthScale = 2.0f;
             psr.velocityScale = 0.045f;
+            SetLayerRecursively(rainObj, 2); // Ignore Raycast
 
             // Ground Rain Splashes (Parented to Player to restrict performance cost to immediate vicinity)
             GameObject playerObj = GameObject.FindWithTag("Player");

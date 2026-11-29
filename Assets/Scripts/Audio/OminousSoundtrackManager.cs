@@ -83,7 +83,7 @@ namespace NightWarden.Audio
         public void RefreshGuardCache()
         {
             _activeGuards.Clear();
-            _activeGuards.AddRange(FindObjectsByType<GuardAI>(FindObjectsSortMode.None));
+            _activeGuards.AddRange(FindObjectsByType<GuardAI>());
         }
 
         private void Update()

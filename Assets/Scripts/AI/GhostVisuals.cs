@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace NightWarden.AI
 {
@@ -10,12 +11,12 @@ namespace NightWarden.AI
     public class GhostVisuals : MonoBehaviour
     {
         [Header("Hover & Levitation")]
-        [SerializeField] private float hoverAmplitude = 0.18f;
-        [SerializeField] private float hoverFrequency = 3.2f;
-        [SerializeField] private Transform visualTransform;
+        [SerializeField] private float hoverAmplitude = 0.16f;
+        [SerializeField] private float hoverFrequency = 3.0f;
+        [SerializeField] private float baseLevitationOffset = 0.28f;
 
         [Header("Spectral Glow")]
-        [SerializeField] private Color spectralColor = new Color(0.15f, 0.95f, 0.85f, 0.65f); // Neon phantom cyan
+        [SerializeField] private Color spectralColor = new Color(0.15f, 0.95f, 0.85f, 0.65f);
         [SerializeField] private Color eyeGlowColor = new Color(0.3f, 1.8f, 1.5f, 1.0f);
 
         private float _seed;
@@ -23,16 +24,13 @@ namespace NightWarden.AI
         private Light _auraLight;
         private Material _ghostMaterial;
         private ParticleSystem _ectoParticles;
+        private NavMeshAgent _agent;
+        private bool _isEliminated = false;
 
         private void Awake()
         {
             _seed = Random.Range(0f, 100f);
-
-            // Locate or auto-setup visual container
-            if (visualTransform == null)
-            {
-                visualTransform = transform;
-            }
+            _agent = GetComponent<NavMeshAgent>();
 
             SetupGhostMaterialsAndEyes();
             SetupSpectralLights();
@@ -157,11 +155,13 @@ namespace NightWarden.AI
 
         private void Update()
         {
-            // Vertical levitation hover sine wave
+            if (_isEliminated) return;
+
+            // Vertical levitation hover sine wave via NavMeshAgent baseOffset
             float hover = Mathf.Sin(Time.time * hoverFrequency + _seed) * hoverAmplitude;
-            if (visualTransform != null && visualTransform != transform)
+            if (_agent != null && _agent.enabled)
             {
-                visualTransform.localPosition = new Vector3(visualTransform.localPosition.x, hover, visualTransform.localPosition.z);
+                _agent.baseOffset = baseLevitationOffset + hover;
             }
 
             // Pulsate spectral emission
@@ -169,6 +169,19 @@ namespace NightWarden.AI
             {
                 float pulse = 1.4f + Mathf.Sin(Time.time * 4.5f + _seed) * 0.5f;
                 _ghostMaterial.SetColor("_EmissionColor", new Color(0.1f, 1.2f, 1.0f) * pulse);
+            }
+        }
+
+        public void OnEliminated()
+        {
+            _isEliminated = true;
+            if (_spotlight != null) _spotlight.enabled = false;
+            if (_auraLight != null) _auraLight.enabled = false;
+            if (_ectoParticles != null) _ectoParticles.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+            if (_ghostMaterial != null)
+            {
+                _ghostMaterial.SetColor("_BaseColor", new Color(0.1f, 0.3f, 0.3f, 0.25f));
+                _ghostMaterial.SetColor("_EmissionColor", Color.black);
             }
         }
     }

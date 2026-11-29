@@ -18,16 +18,12 @@ namespace NightWarden.Player
         [Range(1f, 40f)]
         [SerializeField] private float stiffness = 16f;
 
-        [Range(0.5f, 20f)]
-        [SerializeField] private float damping = 7.5f;
-
         [Range(0f, 2f)]
         [SerializeField] private float airResistance = 0.85f;
 
         [Header("Wind & Aerodynamics")]
         [SerializeField] private float windFlutterIntensity = 0.08f;
         [SerializeField] private float windFlutterSpeed = 4.5f;
-        [SerializeField] private Vector3 gravity = new Vector3(0f, -9.81f, 0f);
 
         [Header("Collision Clamping")]
         [Tooltip("Prevents the cape from clipping into the character's back or legs.")]
@@ -46,7 +42,6 @@ namespace NightWarden.Player
 
         private List<SegmentState> _states = new List<SegmentState>();
         private Vector3 _lastParentPosition;
-        private Quaternion _lastParentRotation;
 
         private void Start()
         {
@@ -57,7 +52,6 @@ namespace NightWarden.Player
 
             InitializeChain();
             _lastParentPosition = transform.position;
-            _lastParentRotation = transform.rotation;
         }
 
         public void SetCapeSegments(List<Transform> segments)
@@ -99,47 +93,48 @@ namespace NightWarden.Player
 
             float dt = Mathf.Clamp(Time.deltaTime, 0.001f, 0.033f);
             Vector3 parentVelocity = (transform.position - _lastParentPosition) / dt;
+            // Express character velocity in cape local frame: +Z is forward, -Z is backward, +X is right
+            Vector3 localVel = transform.InverseTransformDirection(parentVelocity);
 
             // Ambient aerodynamic wind flutter
-            float windNoise = Mathf.Sin(Time.time * windFlutterSpeed) * Mathf.Cos(Time.time * windFlutterSpeed * 1.3f);
-            Vector3 windFlutter = transform.right * (windNoise * windFlutterIntensity);
+            float windPitch = Mathf.Sin(Time.time * windFlutterSpeed) * 0.5f + 0.5f;
+            float windRoll = Mathf.Sin(Time.time * (windFlutterSpeed * 0.83f)) * windFlutterIntensity;
+
+            // Speed backward push (running forward creates backward drag along local -Z, tilting -Y cape back -> positive X pitch)
+            float forwardSpeed = Mathf.Max(0f, localVel.z);
+            float lateralSpeed = localVel.x;
+
+            float baseTargetPitch = Mathf.Clamp(
+                forwardSpeed * (airResistance * 5.2f) + windPitch * (windFlutterIntensity * 45f),
+                -forwardAngleLimit,
+                backwardAngleLimit
+            );
+            float baseTargetRoll = Mathf.Clamp(-lateralSpeed * 2.2f + windRoll * 25f, -18f, 18f);
 
             for (int i = 0; i < _states.Count; i++)
             {
                 var s = _states[i];
                 if (s.Transform == null) continue;
 
-                // Segment target orientation pointing downward under gravity + drag
-                Vector3 desiredDirection = (gravity.normalized + windFlutter - parentVelocity * (airResistance * 0.04f)).normalized;
+                // Distribute bend gracefully down the 4 segments while preventing self-intersection
+                float segmentWeight = (i == 0) ? 0.55f : 0.35f;
+                float waveDelay = Mathf.Sin(Time.time * windFlutterSpeed - i * 0.9f) * 3.5f;
+                float targetPitch = Mathf.Clamp(baseTargetPitch * segmentWeight + waveDelay, -forwardAngleLimit, backwardAngleLimit * 0.5f);
+                float targetRoll = baseTargetRoll * (0.35f + 0.12f * i);
 
-                // Spring force toward target direction
-                Vector3 currentDirection = -s.Transform.up;
-                Vector3 force = (desiredDirection - currentDirection) * stiffness;
+                Vector3 curEuler = s.Transform.localEulerAngles;
+                float curPitch = NormalizeAngle(curEuler.x);
+                float curRoll = NormalizeAngle(curEuler.z);
 
-                // Damping
-                s.CurrentVelocity += force * dt;
-                s.CurrentVelocity -= s.CurrentVelocity * (damping * dt);
+                float smoothFactor = 1f - Mathf.Exp(-Mathf.Max(4f, stiffness * 0.55f) * dt);
+                float nextPitch = Mathf.Lerp(curPitch, targetPitch, smoothFactor);
+                float nextRoll = Mathf.Lerp(curRoll, targetRoll, smoothFactor);
 
-                // Update direction
-                Vector3 newDir = (currentDirection + s.CurrentVelocity * dt).normalized;
-
-                // Convert to rotation relative to parent
-                Quaternion targetWorldRot = Quaternion.FromToRotation(Vector3.down, newDir);
-                Quaternion localRot = s.Transform.parent != null
-                    ? Quaternion.Inverse(s.Transform.parent.rotation) * targetWorldRot
-                    : targetWorldRot;
-
-                // Clamp angles to prevent clipping through character legs/torso
-                Vector3 euler = localRot.eulerAngles;
-                float pitch = NormalizeAngle(euler.x);
-                pitch = Mathf.Clamp(pitch, -forwardAngleLimit, backwardAngleLimit);
-                euler.x = pitch;
-
-                s.Transform.localRotation = Quaternion.Euler(euler);
+                // Strictly keep local Y = 0 so the cape never twists sideways relative to the back
+                s.Transform.localRotation = Quaternion.Euler(nextPitch, 0f, nextRoll);
             }
 
             _lastParentPosition = transform.position;
-            _lastParentRotation = transform.rotation;
         }
 
         private float NormalizeAngle(float angle)

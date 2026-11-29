@@ -170,10 +170,10 @@ namespace NightWarden.UI
         public void RefreshObjectives()
         {
             _bombs.Clear();
-            _bombs.AddRange(FindObjectsByType<BombObjective>(FindObjectsSortMode.None));
+            _bombs.AddRange(FindObjectsByType<BombObjective>());
             _guards.Clear();
-            _guards.AddRange(FindObjectsByType<NightWarden.AI.GuardAI>(FindObjectsSortMode.None));
-            _extraction = FindFirstObjectByType<ExtractionPoint>(FindObjectsInactive.Include);
+            _guards.AddRange(FindObjectsByType<NightWarden.AI.GuardAI>());
+            _extraction = FindAnyObjectByType<ExtractionPoint>(FindObjectsInactive.Include);
         }
 
         private void Update()

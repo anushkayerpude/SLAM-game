@@ -1,4 +1,5 @@
 using UnityEngine;
+using NightWarden.Core;
 using NightWarden.Stealth;
 using NightWarden.AI;
 
@@ -30,10 +31,44 @@ namespace NightWarden.Player
         {
             _playerController = GetComponent<ThirdPersonPlayerController>();
             if (audioSource == null) audioSource = GetComponent<AudioSource>();
+            if (audioSource == null)
+            {
+                audioSource = gameObject.AddComponent<AudioSource>();
+                audioSource.spatialBlend = 0.0f;
+                audioSource.volume = 0.7f;
+            }
+            if (takedownSound == null)
+            {
+                takedownSound = CreateTakedownClip();
+            }
+        }
+
+        private AudioClip CreateTakedownClip()
+        {
+            int sr = 44100;
+            float dur = 0.28f;
+            int count = Mathf.FloorToInt(sr * dur);
+            float[] samples = new float[count];
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / sr;
+                float env = Mathf.Exp(-t * 16f);
+                float freq = Mathf.Lerp(150f, 55f, t / dur);
+                samples[i] = Mathf.Sin(2f * Mathf.PI * freq * t) * env * 0.65f;
+            }
+            AudioClip clip = AudioClip.Create("TakedownImpact", count, 1, sr, false);
+            clip.SetData(samples, 0);
+            return clip;
         }
 
         private void Update()
         {
+            if (GameManager.Instance != null && GameManager.Instance.CurrentState != GameState.Playing)
+            {
+                _currentTargetGuard = null;
+                return;
+            }
+
             DetectTakedownTarget();
 
             if (CanTakedown && WardenInput.GetTakedownDown())

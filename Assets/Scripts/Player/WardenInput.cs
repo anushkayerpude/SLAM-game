@@ -139,5 +139,14 @@ namespace NightWarden.Player
 #endif
             try { return Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter); } catch { return false; }
         }
+
+        public static bool AnyMovementOrActionKey()
+        {
+#if ENABLE_INPUT_SYSTEM
+            if (Keyboard.current != null)
+                return Keyboard.current.anyKey.isPressed;
+#endif
+            try { return Input.anyKey; } catch { return false; }
+        }
     }
 }

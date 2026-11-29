@@ -39,6 +39,8 @@ namespace NightWarden.SLAM
         private ParticleSystem[] _particleSystems;
         private ParticleSystem.Particle[][] _particlesByChunk;
         private bool[] _chunkDirty;
+        private int _fadeCursorChunk = 0;
+        private float _fadeTimer = 0f;
 
         private void Awake()
         {
@@ -132,6 +134,36 @@ namespace NightWarden.SLAM
 
         private void LateUpdate()
         {
+            // Periodically fade older points gently down toward minAlpha over fadeDuration
+            _fadeTimer += Time.deltaTime;
+            if (_fadeTimer >= 0.35f && _totalPointsCount > 0 && _numChunks > 0)
+            {
+                _fadeTimer = 0f;
+                int c = _fadeCursorChunk % _numChunks;
+                _fadeCursorChunk = (c + 1) % _numChunks;
+
+                int activeInChunk = (_totalPointsCount >= (c + 1) * ChunkSize)
+                    ? ChunkSize
+                    : Mathf.Max(0, _totalPointsCount - c * ChunkSize);
+
+                if (activeInChunk > 0 && fadeDuration > 0.1f)
+                {
+                    float now = Time.time;
+                    int baseIdx = c * ChunkSize;
+                    for (int j = 0; j < activeInChunk; j++)
+                    {
+                        var data = _ringBuffer[baseIdx + j];
+                        float age = now - data.Timestamp;
+                        float ageFactor = Mathf.Clamp01(age / fadeDuration);
+                        Color col = data.Color;
+                        col.a = Mathf.Lerp(data.Color.a, data.Color.a * minAlpha, ageFactor);
+                        _particlesByChunk[c][j].startColor = col;
+                        _particlesByChunk[c][j].remainingLifetime = 99999f;
+                    }
+                    _chunkDirty[c] = true;
+                }
+            }
+
             // Stream updated particle buffers to GPU
             for (int i = 0; i < _numChunks; i++)
             {

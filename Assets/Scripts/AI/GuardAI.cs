@@ -77,6 +77,13 @@ namespace NightWarden.AI
             var player = GameObject.FindWithTag("Player");
             if (player != null) _playerTransform = player.transform;
             if (audioSource == null) audioSource = GetComponent<AudioSource>();
+            if (audioSource == null)
+            {
+                audioSource = gameObject.AddComponent<AudioSource>();
+                audioSource.spatialBlend = 0.5f;
+                audioSource.maxDistance = 30f;
+                audioSource.volume = 0.65f;
+            }
 
             _flashlight = GetComponentInChildren<Light>();
             if (_flashlight == null)
@@ -236,8 +243,8 @@ namespace NightWarden.AI
                     if (_agent.isOnNavMesh) _agent.isStopped = false;
                     if (_flashlight != null)
                     {
-                        _flashlight.intensity = 2.4f;
-                        _flashlight.color = new Color(1f, 0.85f, 0.4f);
+                        _flashlight.intensity = 3.8f;
+                        _flashlight.color = new Color(0.2f, 1.0f, 0.9f);
                     }
                     TransitionTo(GuardState.Search);
                 }
@@ -331,14 +338,14 @@ namespace NightWarden.AI
             {
                 if (_detectionProgress > 0.05f)
                 {
-                    // Smoothly transition from yellow to red as detection fills
-                    _flashlight.color = Color.Lerp(new Color(1f, 0.85f, 0.35f), new Color(1.0f, 0.15f, 0.15f), _detectionProgress);
-                    _flashlight.intensity = 2.4f + _detectionProgress * 0.6f;
+                    // Smoothly transition from ghostly teal to red as detection fills
+                    _flashlight.color = Color.Lerp(new Color(0.2f, 1.0f, 0.9f), new Color(1.0f, 0.15f, 0.15f), _detectionProgress);
+                    _flashlight.intensity = 3.8f + _detectionProgress * 0.8f;
                 }
                 else
                 {
-                    _flashlight.color = new Color(1f, 0.88f, 0.45f); // Soft warm ambient yellow
-                    _flashlight.intensity = 2.4f;
+                    _flashlight.color = new Color(0.2f, 1.0f, 0.9f); // Ghostly phantom teal
+                    _flashlight.intensity = 3.8f;
                 }
             }
         }
@@ -411,9 +418,12 @@ namespace NightWarden.AI
         {
             _isWaiting = true;
             yield return new WaitForSeconds(waitTimeAtWaypoint);
-            _waypointIndex = (_waypointIndex + 1) % waypoints.Length;
-            SetNextPatrolDestination();
             _isWaiting = false;
+            if (currentState == GuardState.Patrol && !_isStunned && !_isEliminated)
+            {
+                _waypointIndex = (_waypointIndex + 1) % waypoints.Length;
+                SetNextPatrolDestination();
+            }
         }
 
         private void SetNextPatrolDestination()
@@ -509,8 +519,9 @@ namespace NightWarden.AI
         {
             if (_playerTransform == null) return false;
 
+            bool isCrouched = ThirdPersonPlayerController.Instance != null && ThirdPersonPlayerController.Instance.IsCrouching;
             Vector3 eyePos = transform.position + Vector3.up * 1.6f;
-            Vector3 targetPos = _playerTransform.position + Vector3.up * 1.0f;
+            Vector3 targetPos = _playerTransform.position + Vector3.up * (isCrouched ? 0.55f : 1.05f);
             Vector3 toPlayer = targetPos - eyePos;
             float dist = toPlayer.magnitude;
 
@@ -545,6 +556,8 @@ namespace NightWarden.AI
 
             var col = GetComponent<Collider>();
             if (col != null) col.enabled = false;
+
+            GetComponent<GhostVisuals>()?.OnEliminated();
 
             // Animate or ragdoll down
             transform.position += Vector3.down * 0.4f;

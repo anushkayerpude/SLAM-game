@@ -550,7 +550,7 @@ namespace NightWarden.EditorTools
             var mmMarkField = typeof(MiniMap).GetField("playerMarker", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
             mmMarkField?.SetValue(miniMap, markRect);
 
-            if (Object.FindFirstObjectByType<EventSystem>() == null)
+            if (Object.FindAnyObjectByType<EventSystem>() == null)
             {
                 GameObject esObj = new GameObject("EventSystem");
                 esObj.AddComponent<EventSystem>();
