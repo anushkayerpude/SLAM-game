@@ -240,10 +240,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NightWarden.Audio.OminousSoundtrackManager
   ambientMusicClip: {fileID: 8300000, guid: 27a83e8f8766b418994ecc6e24f42ca0, type: 3}
-  baseVolume: 0.42
-  detectionVolume: 0.5
-  chaseVolume: 0.58
-  volumeTransitionSpeed: 1.6
+  baseVolume: 0.2
+  detectionVolume: 0.26
+  chaseVolume: 0.32
+  volumeTransitionSpeed: 1.4
 --- !u!82 &23588642
 AudioSource:
   m_ObjectHideFlags: 0

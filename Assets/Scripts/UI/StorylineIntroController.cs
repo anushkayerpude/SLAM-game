@@ -508,8 +508,8 @@ namespace NightWarden.UI
 
         private IEnumerator TransitionTitleToBriefingRoutine()
         {
-            // Slow cinematic fade-out of Title Screen
-            yield return StartCoroutine(FadeOutRoutine(_titleScreenCanvasGroup, 0.55f));
+            // Slow cinematic fade-out of Title Screen like a film dissolve
+            yield return StartCoroutine(FadeOutRoutine(_titleScreenCanvasGroup, 1.40f));
 
             if (_titleScreenObj != null) _titleScreenObj.SetActive(false);
 
@@ -519,7 +519,7 @@ namespace NightWarden.UI
                 _cardRect.gameObject.SetActive(true);
                 if (_cardCanvasGroup != null)
                 {
-                    StartCoroutine(FadeInRoutine(_cardCanvasGroup, 0.70f));
+                    yield return StartCoroutine(FadeInRoutine(_cardCanvasGroup, 1.20f));
                 }
             }
 
@@ -640,7 +640,8 @@ namespace NightWarden.UI
                 _titleScreenObj.SetActive(true);
                 if (_titleScreenCanvasGroup != null)
                 {
-                    StartCoroutine(FadeInRoutine(_titleScreenCanvasGroup, 0.85f));
+                    // Very slow cinematic movie fade-in for Title Screen
+                    StartCoroutine(FadeInRoutine(_titleScreenCanvasGroup, 2.20f));
                 }
             }
         }
@@ -750,13 +751,26 @@ namespace NightWarden.UI
                     _audioSource.pitch = 1f;
                     _audioSource.PlayOneShot(_pingClip, 0.40f);
                 }
-                DisplayAct(_currentActIndex + 1, true);
+                StartCoroutine(TransitionToNextActRoutine(_currentActIndex + 1));
             }
             else
             {
                 // Act 3 completed -> Begin game!
                 _isLaunching = true;
                 StartCoroutine(LaunchMissionSequence());
+            }
+        }
+
+        private IEnumerator TransitionToNextActRoutine(int nextIndex)
+        {
+            if (_cardCanvasGroup != null)
+            {
+                yield return StartCoroutine(FadeOutRoutine(_cardCanvasGroup, 0.45f));
+            }
+            DisplayAct(nextIndex, true);
+            if (_cardCanvasGroup != null)
+            {
+                yield return StartCoroutine(FadeInRoutine(_cardCanvasGroup, 0.85f));
             }
         }
 
@@ -777,7 +791,7 @@ namespace NightWarden.UI
             }
 
             float elapsed = 0f;
-            float duration = 0.65f; // Slow, graceful cinematic fade-out
+            float duration = 1.45f; // Very slow, graceful cinematic fade-out like a movie cut
             Vector2 topStart = _topLetterbox.anchoredPosition;
             Vector2 bottomStart = _bottomLetterbox.anchoredPosition;
             Vector2 topEnd = new Vector2(0f, 140f);

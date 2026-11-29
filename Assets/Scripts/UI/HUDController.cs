@@ -65,6 +65,7 @@ namespace NightWarden.UI
         private RectTransform _gameOverCardRect;
         private CanvasGroup _victoryCanvasGroup;
         private CanvasGroup _gameOverCanvasGroup;
+        private CanvasGroup _pauseCanvasGroup;
         private AudioSource _uiAudioSource;
         private AudioClip _victoryChimeClip;
 
@@ -237,7 +238,21 @@ namespace NightWarden.UI
 
             SetGameplayHUDVisible(state == GameState.Playing);
 
-            if (pausePanel != null) pausePanel.SetActive(state == GameState.Paused);
+            if (pausePanel != null)
+            {
+                if (state == GameState.Paused)
+                {
+                    pausePanel.SetActive(true);
+                    if (_pauseCanvasGroup != null)
+                    {
+                        StartCoroutine(FadeInRoutine(_pauseCanvasGroup, 0.50f));
+                    }
+                }
+                else
+                {
+                    pausePanel.SetActive(false);
+                }
+            }
 
             if (gameOverPanel != null)
             {
@@ -252,7 +267,7 @@ namespace NightWarden.UI
                     if (_gameOverCanvasGroup != null)
                     {
                         if (_gameOverAnimCoroutine != null) StopCoroutine(_gameOverAnimCoroutine);
-                        _gameOverAnimCoroutine = StartCoroutine(FadeInRoutine(_gameOverCanvasGroup, 0.75f));
+                        _gameOverAnimCoroutine = StartCoroutine(FadeInRoutine(_gameOverCanvasGroup, 1.40f));
                     }
                 }
             }
@@ -274,7 +289,7 @@ namespace NightWarden.UI
                     if (_victoryCanvasGroup != null)
                     {
                         if (_victoryAnimCoroutine != null) StopCoroutine(_victoryAnimCoroutine);
-                        _victoryAnimCoroutine = StartCoroutine(FadeInRoutine(_victoryCanvasGroup, 0.75f));
+                        _victoryAnimCoroutine = StartCoroutine(FadeInRoutine(_victoryCanvasGroup, 1.40f));
                     }
                 }
             }
@@ -649,7 +664,10 @@ namespace NightWarden.UI
 
         private GameObject BuildPausePanel(Transform parent, Font font)
         {
-            GameObject overlay = CreateOverlay(parent, "Panel_Pause", new Color(0.02f, 0.04f, 0.08f, 0.80f));
+            GameObject overlay = CreateOverlay(parent, "Panel_Pause", new Color(0.02f, 0.04f, 0.08f, 0.85f));
+            _pauseCanvasGroup = overlay.AddComponent<CanvasGroup>();
+            _pauseCanvasGroup.alpha = 0f;
+
             GameObject card = CreateCard(overlay.transform, "PauseCard", new Vector2(520f, 440f),
                 new Color(0.06f, 0.08f, 0.14f, 0.96f), new Color(0.35f, 0.72f, 0.95f, 0.85f),
                 _sprDoodleCard, _sprDoodleBorder);
@@ -939,11 +957,29 @@ namespace NightWarden.UI
 
         public void OnResumeClicked()
         {
+            StartCoroutine(ResumeRoutine());
+        }
+
+        private IEnumerator ResumeRoutine()
+        {
+            if (_pauseCanvasGroup != null)
+            {
+                yield return StartCoroutine(FadeOutRoutine(_pauseCanvasGroup, 0.40f));
+            }
             GameManager.Instance?.SetGameState(GameState.Playing);
         }
 
         public void OnStorylineBriefingClicked()
         {
+            StartCoroutine(BriefingTransitionRoutine());
+        }
+
+        private IEnumerator BriefingTransitionRoutine()
+        {
+            if (_pauseCanvasGroup != null)
+            {
+                yield return StartCoroutine(FadeOutRoutine(_pauseCanvasGroup, 0.40f));
+            }
             if (pausePanel != null) pausePanel.SetActive(false);
             GameManager.Instance?.SetGameState(GameState.StoryIntro);
         }
@@ -958,10 +994,12 @@ namespace NightWarden.UI
             CanvasGroup activeGroup = null;
             if (gameOverPanel != null && gameOverPanel.activeSelf) activeGroup = _gameOverCanvasGroup;
             else if (victoryPanel != null && victoryPanel.activeSelf) activeGroup = _victoryCanvasGroup;
+            else if (pausePanel != null && pausePanel.activeSelf) activeGroup = _pauseCanvasGroup;
 
             if (activeGroup != null)
             {
-                yield return StartCoroutine(FadeOutRoutine(activeGroup, 0.45f));
+                // Slow graceful cinematic fade-out of endgame screens
+                yield return StartCoroutine(FadeOutRoutine(activeGroup, 1.25f));
             }
 
             GameManager.Instance?.RestartMission();
