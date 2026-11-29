@@ -63,6 +63,8 @@ namespace NightWarden.UI
         private GameObject _endgameCanvasObj;
         private RectTransform _victoryCardRect;
         private RectTransform _gameOverCardRect;
+        private CanvasGroup _victoryCanvasGroup;
+        private CanvasGroup _gameOverCanvasGroup;
         private AudioSource _uiAudioSource;
         private AudioClip _victoryChimeClip;
 
@@ -247,10 +249,10 @@ namespace NightWarden.UI
                         gameOverReasonText.text = GameManager.Instance.EndGameReason;
                     }
 
-                    if (_gameOverCardRect != null)
+                    if (_gameOverCanvasGroup != null)
                     {
                         if (_gameOverAnimCoroutine != null) StopCoroutine(_gameOverAnimCoroutine);
-                        _gameOverAnimCoroutine = StartCoroutine(AnimateVictoryEntrance(_gameOverCardRect));
+                        _gameOverAnimCoroutine = StartCoroutine(FadeInRoutine(_gameOverCanvasGroup, 0.75f));
                     }
                 }
             }
@@ -269,45 +271,43 @@ namespace NightWarden.UI
                         _uiAudioSource.PlayOneShot(_victoryChimeClip, 0.90f);
                     }
 
-                    // Punch-in scale entrance
-                    if (_victoryCardRect != null)
+                    if (_victoryCanvasGroup != null)
                     {
                         if (_victoryAnimCoroutine != null) StopCoroutine(_victoryAnimCoroutine);
-                        _victoryAnimCoroutine = StartCoroutine(AnimateVictoryEntrance(_victoryCardRect));
+                        _victoryAnimCoroutine = StartCoroutine(FadeInRoutine(_victoryCanvasGroup, 0.75f));
                     }
                 }
             }
         }
 
-        private IEnumerator AnimateVictoryEntrance(RectTransform card)
+        private IEnumerator FadeInRoutine(CanvasGroup group, float duration)
         {
+            if (group == null) yield break;
+            group.alpha = 0f;
             float elapsed = 0f;
-            float duration = 0.40f;
-            card.localScale = new Vector3(0.85f, 0.85f, 1f);
-
             while (elapsed < duration)
             {
                 elapsed += Time.unscaledDeltaTime;
                 float t = Mathf.Clamp01(elapsed / duration);
-
-                // Overshoot bounce curve
-                float s;
-                if (t < 0.65f)
-                {
-                    float p = t / 0.65f;
-                    s = Mathf.Lerp(0.85f, 1.04f, Mathf.Sin(p * Mathf.PI * 0.5f));
-                }
-                else
-                {
-                    float p = (t - 0.65f) / 0.35f;
-                    s = Mathf.Lerp(1.04f, 1.00f, p);
-                }
-
-                card.localScale = new Vector3(s, s, 1f);
+                group.alpha = Mathf.SmoothStep(0f, 1f, t);
                 yield return null;
             }
+            group.alpha = 1f;
+        }
 
-            card.localScale = Vector3.one;
+        private IEnumerator FadeOutRoutine(CanvasGroup group, float duration)
+        {
+            if (group == null) yield break;
+            group.alpha = 1f;
+            float elapsed = 0f;
+            while (elapsed < duration)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+                group.alpha = 1f - Mathf.SmoothStep(0f, 1f, t);
+                yield return null;
+            }
+            group.alpha = 0f;
         }
 
         private void PopulateVictoryTelemetry()
@@ -434,6 +434,8 @@ namespace NightWarden.UI
         {
             // Dark vignette overlay with subtle nocturnal plum tint
             GameObject overlay = CreateOverlay(parent, "Panel_Victory", new Color(0.035f, 0.015f, 0.028f, 0.90f));
+            _victoryCanvasGroup = overlay.AddComponent<CanvasGroup>();
+            _victoryCanvasGroup.alpha = 0f;
 
             // Cinematic Widescreen Letterbox Bars
             CreateLetterboxBar(overlay.transform, "Letterbox_Top", true, 110f);
@@ -530,6 +532,8 @@ namespace NightWarden.UI
         {
             // Dark vignette overlay with crimson noir tint
             GameObject overlay = CreateOverlay(parent, "Panel_GameOver", new Color(0.06f, 0.015f, 0.025f, 0.92f));
+            _gameOverCanvasGroup = overlay.AddComponent<CanvasGroup>();
+            _gameOverCanvasGroup.alpha = 0f;
 
             // Cinematic Widescreen Letterbox Bars
             CreateLetterboxBar(overlay.transform, "Letterbox_Top", true, 110f);
@@ -946,6 +950,20 @@ namespace NightWarden.UI
 
         public void OnRetryClicked()
         {
+            StartCoroutine(FadeOutAndRestartRoutine());
+        }
+
+        private IEnumerator FadeOutAndRestartRoutine()
+        {
+            CanvasGroup activeGroup = null;
+            if (gameOverPanel != null && gameOverPanel.activeSelf) activeGroup = _gameOverCanvasGroup;
+            else if (victoryPanel != null && victoryPanel.activeSelf) activeGroup = _victoryCanvasGroup;
+
+            if (activeGroup != null)
+            {
+                yield return StartCoroutine(FadeOutRoutine(activeGroup, 0.45f));
+            }
+
             GameManager.Instance?.RestartMission();
         }
 

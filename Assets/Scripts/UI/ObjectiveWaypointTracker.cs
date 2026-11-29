@@ -200,7 +200,7 @@ namespace NightWarden.UI
         private void OnGUI()
         {
             if (!showWaypoints || _mainCamera == null || _playerTransform == null) return;
-            if (GameManager.Instance != null && GameManager.Instance.CurrentState != GameState.Playing) return;
+            if (GameManager.Instance == null || GameManager.Instance.CurrentState != GameState.Playing) return;
 
             DrawMissionBanner();
             DrawSmokeAlertBanner();

@@ -103,6 +103,11 @@ namespace NightWarden.Audio
         {
             if (GameManager.Instance != null)
             {
+                if (GameManager.Instance.CurrentState == GameState.StoryIntro)
+                {
+                    _targetVolume = baseVolume;
+                    return;
+                }
                 if (GameManager.Instance.CurrentState == GameState.GameOver)
                 {
                     _targetVolume = 0.25f;
