@@ -50,17 +50,6 @@ namespace NightWarden.Player
             try { return new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y")); } catch { return Vector2.zero; }
         }
 
-        public static bool IsMouseOrbitHeld()
-        {
-#if ENABLE_INPUT_SYSTEM
-            if (Mouse.current != null)
-            {
-                return Mouse.current.rightButton.isPressed || Mouse.current.leftButton.isPressed;
-            }
-#endif
-            try { return Input.GetMouseButton(0) || Input.GetMouseButton(1); } catch { return false; }
-        }
-
         public static bool GetSprint()
         {
 #if ENABLE_INPUT_SYSTEM

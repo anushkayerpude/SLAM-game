@@ -206,29 +206,7 @@ namespace NightWarden.Core
 
         private void Start()
         {
-            ApplyWebGLLightingParity();
             SetGameState(GameState.StoryIntro);
-        }
-
-        private void ApplyWebGLLightingParity()
-        {
-#if UNITY_WEBGL && !UNITY_EDITOR
-            // WebGL uses Mobile Forward renderer without Deferred/SSAO and often outputs to SDR.
-            // Lift ambient + moonlight slightly so streets, walls, and Batman remain clearly readable.
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.14f, 0.18f, 0.26f, 1f);
-            RenderSettings.ambientIntensity = 1.35f;
-            RenderSettings.fogDensity = Mathf.Min(RenderSettings.fogDensity, 0.011f);
-
-            var lights = FindObjectsByType<Light>(FindObjectsInactive.Exclude);
-            foreach (var l in lights)
-            {
-                if (l != null && l.type == LightType.Directional)
-                {
-                    l.intensity = Mathf.Max(l.intensity, 1.05f);
-                }
-            }
-#endif
         }
 
         private void Update()
@@ -286,14 +264,8 @@ namespace NightWarden.Core
             {
                 case GameState.Playing:
                     Time.timeScale = 1f;
-#if UNITY_WEBGL && !UNITY_EDITOR
-                    // Never auto-lock pointer on WebGL without a direct mouse gesture (prevents NotAllowedError).
-                    Cursor.lockState = CursorLockMode.None;
-                    Cursor.visible = true;
-#else
                     Cursor.lockState = CursorLockMode.Locked;
                     Cursor.visible = false;
-#endif
                     break;
 
                 case GameState.StoryIntro:

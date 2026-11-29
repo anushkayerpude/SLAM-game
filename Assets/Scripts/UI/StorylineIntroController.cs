@@ -581,45 +581,46 @@ namespace NightWarden.UI
             _creditsScreenCanvasGroup = creditsObj.AddComponent<CanvasGroup>();
             _creditsScreenCanvasGroup.alpha = 0f;
 
-            // Centered Content Box — shifted up to create breathing room above "press enter" prompt
+            // Centered Content Box — GTA 6 Style Scale Push Target
             GameObject centerBox = new GameObject("CreditsCenterBox");
             centerBox.transform.SetParent(creditsObj.transform, false);
             _creditsCenterBoxRect = centerBox.AddComponent<RectTransform>();
-            _creditsCenterBoxRect.anchoredPosition = new Vector2(0f, 70f);  // raised from 10 → 70
+            _creditsCenterBoxRect.anchoredPosition = new Vector2(0f, 50f);
             _creditsCenterBoxRect.sizeDelta = new Vector2(1200f, 650f);
 
-            // 1. "directed & developed by" — Dancing Script cursive, pink-magenta italic
+            // 1. Center Top: "directed & developed by" in Dancing Script cursive — GTA 6 reference
             var directedLabel = CreateLabel(centerBox.transform, "directed & developed by",
                 cursiveFont, 54, FontStyle.Italic, ColNudeMagentaItalic,
-                new Vector2(0f, 46f), new Vector2(1050f, 76f));
+                new Vector2(0f, 46f), new Vector2(1000f, 76f));
             var dirShadow = directedLabel.gameObject.AddComponent<Shadow>();
             dirShadow.effectColor = new Color(0.08f, 0.02f, 0.05f, 0.80f);
             dirShadow.effectDistance = new Vector2(3f, -3f);
 
-            // 2. "anushka yerpude" — lowercase, 72px, Regular weight (commanding but not heavy-bold)
+            // 2. Center: "anushka yerpude" — large lowercase, normal weight, cream
             var nameLabel = CreateLabel(centerBox.transform, "anushka yerpude",
                 font, 72, FontStyle.Normal, ColBlushCream,
-                new Vector2(0f, -36f), new Vector2(1100f, 95f));
+                new Vector2(0f, -38f), new Vector2(1100f, 95f));
             var nameShadow = nameLabel.gameObject.AddComponent<Shadow>();
-            nameShadow.effectColor = new Color(0.06f, 0.02f, 0.05f, 0.92f);
+            nameShadow.effectColor = new Color(0.06f, 0.02f, 0.05f, 0.90f);
             nameShadow.effectDistance = new Vector2(4f, -4f);
 
-            // 3. "press enter to console ➔" — pushed further down for clear separation from name
+            // 3. Middle Prompt: "press enter to console ➔" — steady italic, no flicker
+            //    Pushed lower to give clear breathing room between name and prompt
             _creditsPromptLabel = CreateLabel(centerBox.transform, "press enter to console  ➔",
                 font, 18, FontStyle.Italic, ColNudishMagenta,
-                new Vector2(0f, -160f), new Vector2(600f, 32f));
+                new Vector2(0f, -155f), new Vector2(600f, 32f));
             var promptShadow = _creditsPromptLabel.gameObject.AddComponent<Shadow>();
             promptShadow.effectColor = new Color(0.05f, 0.02f, 0.04f, 0.85f);
             promptShadow.effectDistance = new Vector2(1.5f, -1.5f);
 
-            // --- Bottom Left: Small GitHub symbol + github.com/anushkayerpude in nudish magenta italic ---
+            // --- Bottom Left: GitHub icon + link — anchored to bottom-left corner ---
             GameObject blBox = new GameObject("CreditsBottomLeft");
             blBox.transform.SetParent(creditsObj.transform, false);
             var blRect = blBox.AddComponent<RectTransform>();
-            blRect.anchorMin = Vector2.zero;
-            blRect.anchorMax = Vector2.zero;
-            blRect.pivot = Vector2.zero;
-            blRect.anchoredPosition = new Vector2(95f, 95f);   // symmetric Y with bottom-right
+            blRect.anchorMin = new Vector2(0f, 0f);
+            blRect.anchorMax = new Vector2(0f, 0f);
+            blRect.pivot = new Vector2(0f, 0f);
+            blRect.anchoredPosition = new Vector2(72f, 48f);
             blRect.sizeDelta = new Vector2(400f, 36f);
 
             if (_sprGithubLogo != null)
@@ -631,7 +632,7 @@ namespace NightWarden.UI
                 ghRect.anchorMax = new Vector2(0f, 0.5f);
                 ghRect.pivot = new Vector2(0f, 0.5f);
                 ghRect.anchoredPosition = new Vector2(0f, 0f);
-                ghRect.sizeDelta = new Vector2(24f, 24f);
+                ghRect.sizeDelta = new Vector2(22f, 22f);
 
                 var ghImg = ghIconObj.AddComponent<Image>();
                 ghImg.sprite = _sprGithubLogo;
@@ -645,12 +646,12 @@ namespace NightWarden.UI
             blTextRect.anchorMin = new Vector2(0f, 0.5f);
             blTextRect.anchorMax = new Vector2(0f, 0.5f);
             blTextRect.pivot = new Vector2(0f, 0.5f);
-            blTextRect.anchoredPosition = new Vector2(32f, 0f);
-            blTextRect.sizeDelta = new Vector2(350f, 30f);
+            blTextRect.anchoredPosition = new Vector2(30f, 0f);
+            blTextRect.sizeDelta = new Vector2(360f, 30f);
 
             var blTxt = blTextObj.AddComponent<Text>();
             blTxt.font = font;
-            blTxt.fontSize = 19;
+            blTxt.fontSize = 18;
             blTxt.fontStyle = FontStyle.Italic;
             blTxt.alignment = TextAnchor.MiddleLeft;
             blTxt.color = ColNudishMagenta;
@@ -660,19 +661,19 @@ namespace NightWarden.UI
             blShadow.effectColor = new Color(0.05f, 0.02f, 0.04f, 0.90f);
             blShadow.effectDistance = new Vector2(1.5f, -1.5f);
 
-            // --- Bottom Right: Project info in nudish magenta italic ---
+            // --- Bottom Right: Project info — anchored to bottom-right corner, same y as left ---
             GameObject brBox = new GameObject("CreditsBottomRight");
             brBox.transform.SetParent(creditsObj.transform, false);
             var brRect = brBox.AddComponent<RectTransform>();
             brRect.anchorMin = new Vector2(1f, 0f);
             brRect.anchorMax = new Vector2(1f, 0f);
             brRect.pivot = new Vector2(1f, 0f);
-            brRect.anchoredPosition = new Vector2(-95f, 95f);  // symmetric Y with bottom-left
-            brRect.sizeDelta = new Vector2(400f, 85f);
+            brRect.anchoredPosition = new Vector2(-72f, 48f);
+            brRect.sizeDelta = new Vector2(360f, 72f);
 
             string brText = "web development project\nmade using\nunity";
-            var brDesc = CreateLabel(brBox.transform, brText, font, 19, FontStyle.Italic,
-                ColNudishMagenta, new Vector2(-200f, 42f), new Vector2(400f, 85f), TextAnchor.MiddleRight);
+            var brDesc = CreateLabel(brBox.transform, brText, font, 18, FontStyle.Italic,
+                ColNudishMagenta, new Vector2(0f, 0f), new Vector2(360f, 72f), TextAnchor.LowerRight);
             brDesc.lineSpacing = 1.18f;
             var brShadow = brDesc.gameObject.AddComponent<Shadow>();
             brShadow.effectColor = new Color(0.05f, 0.02f, 0.04f, 0.90f);
