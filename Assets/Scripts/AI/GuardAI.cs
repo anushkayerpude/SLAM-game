@@ -4,6 +4,7 @@ using UnityEngine.AI;
 using NightWarden.Stealth;
 using NightWarden.Core;
 using NightWarden.Player;
+using NightWarden.Objectives;
 
 namespace NightWarden.AI
 {
@@ -32,10 +33,16 @@ namespace NightWarden.AI
 
         [Header("Investigation & Chase")]
         [SerializeField] private float investigateSpeed = 3.2f;
-        [SerializeField] private float chaseSpeed = 3.8f; // Non-gamer friendly (player walks 3.6f, sprints 6.4f)
+        [SerializeField] private float chaseSpeed = 3.3f; // Creepy spectral stalk pace (mildly uneasy around bombs)
         [SerializeField] private float searchDuration = 5.0f;
         [SerializeField] private float hearingThreshold = 0.20f;
         [SerializeField] private float attackRange = 1.6f;
+
+        [Header("Bomb Haunting Behavior")]
+        [SerializeField] private BombObjective assignedBomb;
+        [SerializeField] private float bombHauntRadius = 6.5f;
+        [SerializeField] private float bombDetectRange = 10.5f;
+        private float _bombOrbitAngle = 0f;
 
         [Header("Vision & Detection Grace Period")]
         [SerializeField] private float visionRange = 12f;
@@ -277,6 +284,29 @@ namespace NightWarden.AI
             // Update Flashlight color based on awareness state
             UpdateFlashlightColor();
 
+            // Active Bomb Haunting & Defensive Chase:
+            // Ghosts vigilantly guard active bombs, stalking players who enter the bomb perimeter
+            UpdateAssignedBomb();
+            if (assignedBomb != null && !assignedBomb.IsDefused && !_isStunned && !_isEliminated)
+            {
+                float playerDistToBomb = _playerTransform != null ? Vector3.Distance(_playerTransform.position, assignedBomb.transform.position) : 999f;
+                bool isDefusing = assignedBomb.IsPlayerInRange && WardenInput.GetDefuseHeld();
+
+                // Player approached bomb or began defusing -> ghost begins mildly uneasy stalking chase!
+                if (playerDistToBomb <= bombDetectRange || isDefusing)
+                {
+                    if (currentState != GuardState.Chase)
+                    {
+                        TransitionTo(GuardState.Chase);
+                    }
+                }
+                else if (currentState == GuardState.Chase && playerDistToBomb > bombDetectRange + 5f)
+                {
+                    // Player broke away from bomb perimeter -> return to haunting bomb
+                    TransitionTo(GuardState.Patrol);
+                }
+            }
+
             switch (currentState)
             {
                 case GuardState.Patrol:
@@ -306,15 +336,20 @@ namespace NightWarden.AI
                         Vector3 pushDir = (transform.position - _playerTransform.position);
                         pushDir.y = 0;
                         if (pushDir.sqrMagnitude < 0.01f) pushDir = -transform.forward;
-                        Vector3 knockback = transform.position + pushDir.normalized * 3.2f;
-                        if (NavMesh.SamplePosition(knockback, out NavMeshHit hit, 4.0f, NavMesh.AllAreas))
+                        Vector3 knockback = transform.position + pushDir.normalized * 3.5f;
+                        if (NavMesh.SamplePosition(knockback, out NavMeshHit hit, 5.0f, NavMesh.AllAreas))
                         {
                             transform.position = hit.position;
                         }
                     }
                     else
                     {
-                        GameManager.Instance?.TriggerGameOver("You were apprehended by an armed guard.");
+                        // Ghost caught the player -> player loses and returns back to starting point!
+                        if (ThirdPersonPlayerController.Instance != null)
+                        {
+                            ThirdPersonPlayerController.Instance.Respawn();
+                        }
+                        GameManager.Instance?.TriggerGameOver("The phantom ghost caught you! You were defeated and cast back to the starting point.");
                     }
                 }
             }
@@ -404,11 +439,32 @@ namespace NightWarden.AI
             }
         }
 
+        private void UpdateAssignedBomb()
+        {
+            if (assignedBomb != null && !assignedBomb.IsDefused) return;
+
+            var bombs = FindObjectsByType<BombObjective>(FindObjectsSortMode.None);
+            BombObjective closest = null;
+            float closestDist = float.MaxValue;
+            foreach (var b in bombs)
+            {
+                if (b == null || b.IsDefused) continue;
+                float d = Vector3.Distance(transform.position, b.transform.position);
+                if (d < closestDist)
+                {
+                    closestDist = d;
+                    closest = b;
+                }
+            }
+            assignedBomb = closest;
+        }
+
         private void UpdatePatrol()
         {
-            if (waypoints == null || waypoints.Length == 0 || !_agent.isOnNavMesh) return;
+            if (!_agent.isOnNavMesh) return;
+            if (assignedBomb == null && (waypoints == null || waypoints.Length == 0)) return;
 
-            if (!_agent.pathPending && _agent.remainingDistance <= _agent.stoppingDistance)
+            if (!_agent.pathPending && _agent.remainingDistance <= _agent.stoppingDistance + 0.35f)
             {
                 if (!_isWaiting) StartCoroutine(WaitAtWaypointRoutine());
             }
@@ -417,17 +473,38 @@ namespace NightWarden.AI
         private IEnumerator WaitAtWaypointRoutine()
         {
             _isWaiting = true;
-            yield return new WaitForSeconds(waitTimeAtWaypoint);
+            float wait = (assignedBomb != null && !assignedBomb.IsDefused) ? Random.Range(1.0f, 2.2f) : waitTimeAtWaypoint;
+            yield return new WaitForSeconds(wait);
             _isWaiting = false;
             if (currentState == GuardState.Patrol && !_isStunned && !_isEliminated)
             {
-                _waypointIndex = (_waypointIndex + 1) % waypoints.Length;
+                if (waypoints != null && waypoints.Length > 0)
+                {
+                    _waypointIndex = (_waypointIndex + 1) % waypoints.Length;
+                }
                 SetNextPatrolDestination();
             }
         }
 
         private void SetNextPatrolDestination()
         {
+            // Haunt directly around active bomb in a dynamic perimeter
+            if (assignedBomb != null && !assignedBomb.IsDefused)
+            {
+                _bombOrbitAngle += Random.Range(65f, 115f);
+                float rad = _bombOrbitAngle * Mathf.Deg2Rad;
+                Vector3 offset = new Vector3(Mathf.Cos(rad), 0f, Mathf.Sin(rad)) * Random.Range(bombHauntRadius * 0.7f, bombHauntRadius);
+                Vector3 targetPos = assignedBomb.transform.position + offset;
+                if (NavMesh.SamplePosition(targetPos, out NavMeshHit bHit, 6.0f, NavMesh.AllAreas))
+                {
+                    if (_agent != null && _agent.isOnNavMesh)
+                    {
+                        _agent.SetDestination(bHit.position);
+                        return;
+                    }
+                }
+            }
+
             if (_agent != null && _agent.isOnNavMesh && waypoints != null && waypoints.Length > 0 && waypoints[_waypointIndex] != null)
             {
                 _agent.SetDestination(waypoints[_waypointIndex].position);

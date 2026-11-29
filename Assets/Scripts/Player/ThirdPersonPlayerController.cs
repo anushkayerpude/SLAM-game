@@ -50,6 +50,10 @@ namespace NightWarden.Player
         private void Awake()
         {
             Instance = this;
+            if (transform.position.y > -2f)
+            {
+                defaultSpawnPosition = transform.position;
+            }
             _controller = GetComponent<CharacterController>();
             if (cameraTransform == null && Camera.main != null)
             {
