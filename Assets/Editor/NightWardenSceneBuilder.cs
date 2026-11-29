@@ -5,6 +5,10 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine.UI;
 using UnityEngine.AI;
+using UnityEngine.EventSystems;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem.UI;
+#endif
 using NightWarden.Player;
 using NightWarden.SLAM;
 using NightWarden.Stealth;
@@ -545,6 +549,17 @@ namespace NightWarden.EditorTools
 
             var mmMarkField = typeof(MiniMap).GetField("playerMarker", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
             mmMarkField?.SetValue(miniMap, markRect);
+
+            if (Object.FindFirstObjectByType<EventSystem>() == null)
+            {
+                GameObject esObj = new GameObject("EventSystem");
+                esObj.AddComponent<EventSystem>();
+#if ENABLE_INPUT_SYSTEM
+                esObj.AddComponent<InputSystemUIInputModule>();
+#else
+                esObj.AddComponent<StandaloneInputModule>();
+#endif
+            }
         }
 
         private static Material CreateMaterial(string name, Color color, float smoothness)

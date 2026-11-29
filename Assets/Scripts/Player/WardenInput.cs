@@ -121,5 +121,23 @@ namespace NightWarden.Player
 #endif
             try { return Input.GetKeyDown(KeyCode.Escape); } catch { return false; }
         }
+
+        public static bool GetRespawnDown()
+        {
+#if ENABLE_INPUT_SYSTEM
+            if (Keyboard.current != null)
+                return Keyboard.current.rKey.wasPressedThisFrame;
+#endif
+            try { return Input.GetKeyDown(KeyCode.R); } catch { return false; }
+        }
+
+        public static bool GetConfirmDown()
+        {
+#if ENABLE_INPUT_SYSTEM
+            if (Keyboard.current != null)
+                return Keyboard.current.enterKey.wasPressedThisFrame || Keyboard.current.numpadEnterKey.wasPressedThisFrame;
+#endif
+            try { return Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter); } catch { return false; }
+        }
     }
 }

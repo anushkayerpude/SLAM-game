@@ -38,6 +38,7 @@ namespace NightWarden.Core
 
         private float _timeRemaining;
         private int _bombsDefusedCount = 0;
+        private readonly System.Collections.Generic.HashSet<BombObjective> _defusedBombs = new System.Collections.Generic.HashSet<BombObjective>();
         private string _endGameReason = "";
 
         public event Action<GameState> OnGameStateChanged;
@@ -45,6 +46,8 @@ namespace NightWarden.Core
         public event Action<int> OnSmokePelletUsed; // (charges remaining)
 
         public GameState CurrentState => currentState;
+        public float TotalTimeSeconds => totalTimeSeconds;
+        public float ElapsedTime => Mathf.Max(0f, totalTimeSeconds - _timeRemaining);
         public float TimeRemaining => Mathf.Max(0f, _timeRemaining);
         public int BombsDefused => _bombsDefusedCount;
         public int TotalBombs => totalBombsRequired;
@@ -143,7 +146,8 @@ namespace NightWarden.Core
 
         public void OnBombDefused(BombObjective bomb)
         {
-            _bombsDefusedCount++;
+            if (bomb != null && !_defusedBombs.Add(bomb)) return;
+            _bombsDefusedCount = Mathf.Min(totalBombsRequired, _bombsDefusedCount + 1);
             OnBombProgressChanged?.Invoke(_bombsDefusedCount, totalBombsRequired);
 
             if (_bombsDefusedCount >= totalBombsRequired)
@@ -177,7 +181,24 @@ namespace NightWarden.Core
         public void RestartMission()
         {
             Time.timeScale = 1f;
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            var active = SceneManager.GetActiveScene();
+            if (active.buildIndex >= 0)
+            {
+                SceneManager.LoadScene(active.buildIndex);
+            }
+            else
+            {
+#if UNITY_EDITOR
+                if (!string.IsNullOrEmpty(active.path))
+                {
+                    UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(
+                        active.path,
+                        new LoadSceneParameters(LoadSceneMode.Single));
+                    return;
+                }
+#endif
+                SceneManager.LoadScene(0);
+            }
         }
     }
 }

@@ -1,4 +1,5 @@
 using UnityEngine;
+using NightWarden.Core;
 
 namespace NightWarden.Player
 {
@@ -51,6 +52,22 @@ namespace NightWarden.Player
         private void LateUpdate()
         {
             if (target == null) return;
+
+            if (GameManager.Instance != null && GameManager.Instance.CurrentState != GameState.Playing)
+            {
+                if (GameManager.Instance.CurrentState == GameState.Victory)
+                {
+                    // Slow cinematic victory orbit around the vigilante while cursor stays free for buttons
+                    _yaw += Time.deltaTime * 16f;
+                    _pitch = Mathf.Lerp(_pitch, 15f, Time.deltaTime * 2.5f);
+                    Quaternion vRot = Quaternion.Euler(_pitch, _yaw, 0f);
+                    Vector3 vFocus = target.position + targetOffset;
+                    Vector3 vPos = vFocus - (vRot * Vector3.forward * Mathf.Max(defaultDistance, 3.8f));
+                    transform.rotation = vRot;
+                    transform.position = vPos;
+                }
+                return;
+            }
 
             // Handle mouse orbit input via unified input handler
             Vector2 mouseDelta = WardenInput.GetMouseDelta();

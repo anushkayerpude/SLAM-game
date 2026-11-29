@@ -1,4 +1,5 @@
 using UnityEngine;
+using NightWarden.Core;
 using NightWarden.Stealth;
 
 namespace NightWarden.Player
@@ -61,6 +62,13 @@ namespace NightWarden.Player
 
         private void Update()
         {
+            if (GameManager.Instance != null && GameManager.Instance.CurrentState != GameState.Playing)
+            {
+                CurrentSpeed = 0f;
+                IsSprinting = false;
+                return;
+            }
+
             HandleFallAndRespawn();
             HandleCrouch();
             HandleMovement();
@@ -75,7 +83,7 @@ namespace NightWarden.Player
             }
 
             // Manual respawn on 'R' key
-            if (Input.GetKeyDown(KeyCode.R))
+            if (WardenInput.GetRespawnDown())
             {
                 Respawn();
             }

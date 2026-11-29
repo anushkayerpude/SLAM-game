@@ -383,6 +383,15 @@ namespace NightWarden.UI
 
                 GUI.Box(boxRect, GUIContent.none, _bgStyle);
                 GUI.Label(boxRect, label, _markerStyle);
+
+                if (dist <= 16f)
+                {
+                    float pw = 480f;
+                    float ph = 42f;
+                    Rect extPromptRect = new Rect((Screen.width - pw) * 0.5f, Screen.height * 0.65f, pw, ph);
+                    GUI.Box(extPromptRect, GUIContent.none, _bgStyle);
+                    GUI.Label(extPromptRect, "★ WALK ONTO THE GREEN EXTRACTION PAD TO WIN! ★", _smokeStyle);
+                }
             }
         }
 

@@ -874,13 +874,21 @@ namespace NightWarden.EditorTools
             var manager = audioObj.GetComponent<OminousSoundtrackManager>();
             if (manager == null) manager = audioObj.AddComponent<OminousSoundtrackManager>();
 
-            string clipPath = "Assets/Audio/Ominous_Vigilante_Theme.wav";
+            string clipPath = "Assets/Resources/Audio/Nirvana_Something_In_The_Way_Instrumental.wav";
             AudioClip clip = AssetDatabase.LoadAssetAtPath<AudioClip>(clipPath);
             if (clip != null)
             {
+                var so = new SerializedObject(manager);
+                var prop = so.FindProperty("ambientMusicClip");
+                if (prop != null)
+                {
+                    prop.objectReferenceValue = clip;
+                    so.ApplyModifiedPropertiesWithoutUndo();
+                }
                 manager.SetAudioClip(clip);
+                EditorUtility.SetDirty(manager);
             }
-            Debug.Log("<color=#a78bfa><b>[Night Warden]</b> Ominous ambient soundtrack configured successfully!</color>");
+            Debug.Log("<color=#34d399><b>[Night Warden]</b> Configured Nirvana - Something In The Way (Instrumental) soundtrack!</color>");
         }
     }
 }
