@@ -196,8 +196,8 @@ namespace NightWarden.UI
             {
                 headline = "HOW TO PLAY THE GAME",
                 body = "► 1. LOCATE BOMBS — Use acoustic sonar to track down all 5 dirty bomb beacons.\n" +
-                       "► 2. AVOID GHOST PHANTOMS — 5 spectral ghosts patrol the sites. Touching them (1.6m) is instant death.\n" +
-                       "► 3. CROUCH & DEFUSE — Crouch to slip past ghosts. Hold [E] for 1.4s at a bomb to disarm it and unleash a stun EMP.\n" +
+                       "► 2. ROAMING PHANTOMS — 5 spectral ghosts roam the sectors. Touching them (1.6m) is instant defeat.\n" +
+                       "► 3. DEFUSE IN PEACE — Ghosts roam their paths and won't attack your defusal. Hold [E] for 1.4s to disarm.\n" +
                        "► 4. ESCAPE TO WIN — Defused bombs stay permanently saved. After defusing all 5, reach the North Extraction Skybeam."
             };
 

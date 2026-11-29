@@ -265,65 +265,46 @@ namespace NightWarden.AI
 
             if (_agent.isOnNavMesh) _agent.isStopped = false;
 
-            // Continual vision & gradual detection check
-            bool seesPlayer = CanSeePlayer();
-            if (seesPlayer)
-            {
-                bool isCrouched = ThirdPersonPlayerController.Instance != null && ThirdPersonPlayerController.Instance.IsCrouching;
-                float rate = isCrouched ? 0.45f : 1.0f; // 55% slower detection when crouched
-                _detectionProgress = Mathf.Clamp01(_detectionProgress + (rate * Time.deltaTime / detectionTimeToChase));
+            // Active Bomb Haunting: Ghosts roam dynamic orbital perimeters around active bombs
+            UpdateAssignedBomb();
 
-                if (_detectionProgress >= 1.0f && currentState != GuardState.Chase)
+            // When player is defusing a bomb, ghosts DO NOT chase! They continue roaming their paths.
+            bool isDefusing = IsPlayerDefusing();
+            if (isDefusing)
+            {
+                _detectionProgress = 0f;
+                if (currentState == GuardState.Chase || currentState == GuardState.Investigate)
                 {
-                    TransitionTo(GuardState.Chase);
+                    TransitionTo(GuardState.Patrol);
                 }
             }
             else
             {
-                if (currentState != GuardState.Chase)
+                // Vision detection only when standing in direct sight for a sustained period outside defusal
+                bool seesPlayer = CanSeePlayer();
+                if (seesPlayer)
                 {
-                    _detectionProgress = Mathf.Max(0f, _detectionProgress - Time.deltaTime * 0.5f);
+                    bool isCrouched = ThirdPersonPlayerController.Instance != null && ThirdPersonPlayerController.Instance.IsCrouching;
+                    if (!isCrouched)
+                    {
+                        _detectionProgress = Mathf.Clamp01(_detectionProgress + (Time.deltaTime / detectionTimeToChase));
+                        if (_detectionProgress >= 1.0f && currentState != GuardState.Chase)
+                        {
+                            TransitionTo(GuardState.Investigate); // Floats to investigate the location, not aggressive pursuit
+                        }
+                    }
+                }
+                else
+                {
+                    if (currentState != GuardState.Chase)
+                    {
+                        _detectionProgress = Mathf.Max(0f, _detectionProgress - Time.deltaTime * 0.5f);
+                    }
                 }
             }
 
             // Update Flashlight color based on awareness state
             UpdateFlashlightColor();
-
-            // Active Bomb Haunting & Defensive Chase:
-            // Ghosts vigilantly guard active bombs, but stealthy crouched Batman can sneak in
-            UpdateAssignedBomb();
-            if (assignedBomb != null && !assignedBomb.IsDefused && !_isStunned && !_isEliminated)
-            {
-                float playerDistToBomb = _playerTransform != null ? Vector3.Distance(_playerTransform.position, assignedBomb.transform.position) : 999f;
-                bool isDefusing = assignedBomb.IsPlayerInRange && WardenInput.GetDefuseHeld();
-                bool isCrouched = ThirdPersonPlayerController.Instance != null && ThirdPersonPlayerController.Instance.IsCrouching;
-
-                // Stealth Advantage: Crouching reduces detection radius to 4.5m around bomb
-                float effectiveDetectDist = isCrouched ? 4.5f : bombDetectRange;
-
-                if (isDefusing)
-                {
-                    _defuseAlertTimer += Time.deltaTime;
-                    // Defusing alerts ghost after 0.75s grace delay
-                    if (_defuseAlertTimer >= 0.75f && currentState != GuardState.Chase)
-                    {
-                        _detectionProgress = 1.0f;
-                        TransitionTo(GuardState.Chase);
-                    }
-                }
-                else
-                {
-                    _defuseAlertTimer = 0f;
-                    if (playerDistToBomb <= effectiveDetectDist)
-                    {
-                        if (currentState != GuardState.Chase)
-                        {
-                            _detectionProgress = 1.0f;
-                            TransitionTo(GuardState.Chase);
-                        }
-                    }
-                }
-            }
 
             switch (currentState)
             {
@@ -342,8 +323,28 @@ namespace NightWarden.AI
             }
 
             // Ghost Proximity Detection:
-            // Passing within instantKillRange catches Batman and respawns him at a nearby safe checkpoint
+            // Passing within instantKillRange (1.6m) or touching catches Batman
             CheckInstantLethalPassBy();
+        }
+
+        private bool IsPlayerDefusing()
+        {
+            if (_playerTransform == null) return false;
+            if (assignedBomb != null && !assignedBomb.IsDefused && assignedBomb.IsPlayerInRange && WardenInput.GetDefuseHeld())
+            {
+                return true;
+            }
+
+            var bombs = FindObjectsByType<BombObjective>();
+            foreach (var b in bombs)
+            {
+                if (b != null && !b.IsDefused && b.IsPlayerInRange && WardenInput.GetDefuseHeld())
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
         }
 
         private void CheckInstantLethalPassBy()
@@ -593,6 +594,18 @@ namespace NightWarden.AI
             if (_agent != null && _agent.isOnNavMesh && waypoints != null && waypoints.Length > 0 && waypoints[_waypointIndex] != null)
             {
                 _agent.SetDestination(waypoints[_waypointIndex].position);
+                return;
+            }
+
+            // Fallback: roam smoothly to a random point in the sector
+            Vector3 randomDir = Random.insideUnitSphere * 18f + transform.position;
+            randomDir.y = 0f;
+            if (NavMesh.SamplePosition(randomDir, out NavMeshHit hit, 18f, NavMesh.AllAreas))
+            {
+                if (_agent != null && _agent.isOnNavMesh)
+                {
+                    _agent.SetDestination(hit.position);
+                }
             }
         }
 
@@ -702,7 +715,9 @@ namespace NightWarden.AI
 
         private void HandleNoiseEvent(NoiseEvent evt)
         {
-            if (_isEliminated) return;
+            if (_isEliminated || _isStunned) return;
+            if (IsPlayerDefusing()) return; // Never disrupt player while defusing bomb!
+            if (evt.Type == NoiseType.BombDefusing) return; // Silent defusal
 
             float perceivedNoise = NoiseSystem.Instance.CalculatePerceivedNoise(transform.position, evt);
 

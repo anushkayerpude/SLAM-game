@@ -108,9 +108,6 @@ namespace NightWarden.Objectives
                 _isBeingDefused = true;
                 _currentDefuseProgress += Time.deltaTime;
 
-                // Subtle noise emission during defusal
-                NoiseSystem.Instance?.EmitNoise(transform.position, 0.12f, NoiseType.BombDefusing);
-
                 if (_currentDefuseProgress >= defuseTimeRequired)
                 {
                     CompleteDefusal();

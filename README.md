@@ -72,18 +72,20 @@ To deactivate the planetary detonation grid, Batman must infiltrate and neutrali
 
 ```text
  ┌── [SPECTRAL PHANTOM PROFILE] ──────────────────────────────────────────────────────────┐
- │ • IDENTITY     : Floating Ectoplasmic Apparition bound to Active Bomb Sites            │
- │ • EYES & AURA  : Luminescent Cyan in Patrol ➔ Blazing Blood-Crimson on Player Pursuit │
- │ • SPEED        : 4.4 m/s (Outruns Batman's walk of 3.6 m/s; only Sprint can escape)   │
- │ • LETHALITY    : 2.2m Instant Pass-by Kill Radius (triggers immediate player defeat)   │
- │ • COUNTERS     : Crouch Stealth [C] • Dash Sprint [Shift] • EMP Defusal Shockwave [E]  │
+ │ • IDENTITY     : Floating Ectoplasmic Apparitions roaming around active bomb sites     │
+ │ • EYES & AURA  : Luminescent Spectral Cyan with eerie floating volumetric glow         │
+ │ • BEHAVIOR     : Autonomous sector roaming; ghosts do NOT home in or disrupt defusal   │
+ │ • LETHALITY    : 1.6m Instant Touch Defeat (touching a roaming ghost triggers respawn) │
+ │ • CHECKPOINT   : Defused bombs stay permanently saved; respawn safely at nearest sector│
+ │ • COUNTERS     : Crouch Stealth [C] • Sprint Dash [Shift] • EMP Defusal Shockwave [E]  │
  └────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 ### Survival Tactics:
-- **Crouch Stealth (<kbd>C</kbd>)**: Lowers footstep audio and **cuts ghost detection range by 55%**. Essential for sneaking into bomb defusal zones.
-- **Tactical Dash (<kbd>Shift</kbd>)**: Sprints at 6.4 m/s. When a phantom turns red and screams, sprint immediately to break line-of-sight.
-- **EMP Banishment Wave (<kbd>E</kbd>)**: Holding <kbd>E</kbd> for 2.2s defuses the charge and unleashes a massive **Acoustic EMP Shockwave**, stunning and blasting away nearby phantoms!
+- **Crouch Stealth (<kbd>C</kbd>)**: Lowers footstep audio and allows silent movement around roaming phantoms.
+- **Tactical Dash (<kbd>Shift</kbd>)**: Sprints at 6.4 m/s to quickly reposition past roaming paths.
+- **Defuse in Peace (<kbd>E</kbd>)**: Ghosts roam their perimeter and will **not charge or disrupt your defusal**. Holding <kbd>E</kbd> for 1.4s neutralizes the bomb and detonates an **Acoustic EMP Shockwave**, stunning and banishing all nearby ghosts for 7 seconds!
+- **Nearby Checkpoints**: Getting touched by a ghost respawns you safely nearby — **all defused bombs remain permanently saved**!
 
 ---
 
@@ -93,12 +95,12 @@ To deactivate the planetary detonation grid, Batman must infiltrate and neutrali
 | :---: | :--- | :--- |
 | <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> | **Locomotion** | Third-person fluid movement with dynamic obstacle avoidance. |
 | <kbd>Q</kbd> | **360° Echo Pulse (Acoustic Sonar)** | Fires a spherical sonic wave that paints the city and reveals bomb beacons. |
-| <kbd>E</kbd> *(Hold 2.2s)* | **Defuse Bomb & Trigger EMP** | Neutralizes the dirty bomb and detonates an EMP wave that banishes ghosts. |
-| <kbd>C</kbd> / <kbd>Ctrl</kbd> | **Stealth Crouch** | Drops Batman into shadow prowl; reduces detection distance by 55%. |
-| <kbd>Shift</kbd> | **Tactical Sprint (6.4 m/s)** | High-speed dash to outrun pursuing ghosts and escape kill-zones. |
+| <kbd>E</kbd> *(Hold 1.4s)* | **Defuse Bomb & Trigger EMP** | Neutralizes the dirty bomb and detonates an EMP wave that banishes ghosts. |
+| <kbd>C</kbd> / <kbd>Ctrl</kbd> | **Stealth Crouch** | Drops Batman into shadow prowl; allows silent navigation around roaming ghosts. |
+| <kbd>Shift</kbd> | **Tactical Sprint (6.4 m/s)** | High-speed dash to quickly traverse sectors. |
 | <kbd>F</kbd> | **Silent Takedown** | Stealth attack from behind to eliminate patrolling guards. |
 | <kbd>Tab</kbd> / <kbd>M</kbd> | **Tactical Sonar Radar** | Real-time 2D tactical map displaying live objective markers and threats. |
-| <kbd>R</kbd> | **Emergency Respawn** | Immediate tactical fallback to district spawn point. |
+| <kbd>R</kbd> | **Emergency Respawn** | Immediate tactical fallback to safe sector checkpoint. |
 | <kbd>Space</kbd> / <kbd>Enter</kbd> | **Re-Deploy** | Instant one-click restart on Victory or Game Over screens. |
 | <kbd>Esc</kbd> | **Tactical Pause** | Pause mission and view sector telemetry. |
 
