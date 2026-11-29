@@ -28,6 +28,7 @@ namespace NightWarden.UI
         private static readonly Color ColCardBorder = new Color(0.722f, 0.451f, 0.541f, 0.75f);
         private static readonly Color ColNudeGlow = new Color(0.960f, 0.720f, 0.810f, 1.0f);
         private static readonly Color ColNudeMagentaItalic = new Color(0.920f, 0.520f, 0.680f, 1.0f);
+        private static readonly Color ColNudishMagenta = new Color(0.740f, 0.460f, 0.560f, 1.0f); // More nudish shade of magenta (bottom line color)
         private static readonly Color ColMutedRose = new Color(0.720f, 0.450f, 0.540f, 1.0f);
         private static readonly Color ColBlushCream = new Color(0.980f, 0.940f, 0.960f, 1.0f);
         private static readonly Color ColAccentRose = new Color(0.850f, 0.380f, 0.540f, 1.0f);
@@ -57,7 +58,9 @@ namespace NightWarden.UI
         private GameObject _creditsScreenObj;
         private CanvasGroup _creditsScreenCanvasGroup;
         private RectTransform _creditsCenterBoxRect;
+        private Text _creditsPromptLabel;
         private bool _isShowingCreditsScreen = false;
+        private bool _enterPressedOnCredits = false;
 
         // Cinematic Intro Master Control
         private Coroutine _introMasterCoroutine;
@@ -67,6 +70,13 @@ namespace NightWarden.UI
         private GameObject _difficultyCardObj;
         private CanvasGroup _difficultyCanvasGroup;
         private bool _isShowingDifficultyScreen = false;
+        private int _focusedDifficultyIndex = 1; // Default to Medium
+        private GameObject[] _difficultyColumns = new GameObject[3];
+        private Image[] _difficultyBorders = new Image[3];
+        private Image[] _difficultyBgs = new Image[3];
+        private Image[] _difficultyBtnImgs = new Image[3];
+        private Text[] _difficultyBtnTexts = new Text[3];
+        private Color[] _difficultyBadgeColors = new Color[3];
 
         // UI Handles
         private GameObject _canvasObj;
@@ -523,30 +533,29 @@ namespace NightWarden.UI
 
             // Giant Main Game Title — Big, bold, commanding (font size 88)
             var mainTitle = CreateLabel(centerBox.transform, "BATMAN: GOTHAM CITY", font, 88, FontStyle.Bold,
-                ColBlushCream, new Vector2(0f, 75f), new Vector2(1280f, 110f));
+                ColBlushCream, new Vector2(0f, 65f), new Vector2(1280f, 110f));
             var titleShadow = mainTitle.gameObject.AddComponent<Shadow>();
             titleShadow.effectColor = new Color(0.08f, 0.02f, 0.05f, 0.95f);
             titleShadow.effectDistance = new Vector2(3.5f, -3.5f);
 
-            // Line 1: Hand-Drawn Underline Squiggle Doodle (like in the storyline screen)
+            // Middle Lines (Squiggle + Accent Line) in bottom line colour (more nudish shade of magenta)
             if (_sprDoodleSquiggle != null)
             {
                 CreateImage(centerBox.transform, "TitleDoodleSquiggle", _sprDoodleSquiggle,
-                    new Color(0.85f, 0.52f, 0.65f, 0.85f),
-                    new Vector2(0f, 22f), new Vector2(640f, 24f));
+                    ColNudishMagenta,
+                    new Vector2(0f, 16f), new Vector2(640f, 22f));
             }
+            CreateBar(centerBox.transform, new Vector2(0f, 2f), new Vector2(600f, 1.8f),
+                new Color(ColNudishMagenta.r, ColNudishMagenta.g, ColNudishMagenta.b, 0.70f));
 
             // Glowing Cinematic Subtitle
             var subTitle = CreateLabel(centerBox.transform, "— S A V E   T H E   W O R L D —", font, 26, FontStyle.Bold,
-                ColNudeGlow, new Vector2(0f, -38f), new Vector2(950f, 36f));
+                ColNudeGlow, new Vector2(0f, -48f), new Vector2(950f, 36f));
             var subShadow = subTitle.gameObject.AddComponent<Shadow>();
             subShadow.effectColor = new Color(0.08f, 0.02f, 0.05f, 0.85f);
             subShadow.effectDistance = new Vector2(2f, -2f);
 
-            // Line 2: Accent Separator Line (like in the storyline screen)
-            CreateBar(centerBox.transform, new Vector2(0f, -74f), new Vector2(850f, 2f), new Color(0.72f, 0.45f, 0.54f, 0.55f));
-
-            // Pure, uncluttered cinematic title card (automatic fade in/out, no buttons)
+            // Pure, uncluttered cinematic title card (automatic fade in/out, bottom line removed)
             return titleObj;
         }
 
@@ -572,26 +581,26 @@ namespace NightWarden.UI
 
             // 1. Center Top: "directed & developed" in nude magenta italic (cursive style like reference image)
             var directedLabel = CreateLabel(centerBox.transform, "directed & developed", font, 26, FontStyle.Italic,
-                ColNudeMagentaItalic, new Vector2(0f, 40f), new Vector2(900f, 36f));
+                ColNudishMagenta, new Vector2(0f, 40f), new Vector2(900f, 36f));
             var dirShadow = directedLabel.gameObject.AddComponent<Shadow>();
             dirShadow.effectColor = new Color(0.08f, 0.02f, 0.05f, 0.95f);
             dirShadow.effectDistance = new Vector2(2f, -2f);
 
-            // 2. Center Under: "ANUSHKA YERPUDE" in bold blush cream (reduced size 54, closely spaced under title)
-            var nameLabel = CreateLabel(centerBox.transform, "ANUSHKA YERPUDE", font, 54, FontStyle.Bold,
+            // 2. Center Under: "anushka yerpude" in small letters (lowercase, matching Phil Hooker reference)
+            var nameLabel = CreateLabel(centerBox.transform, "anushka yerpude", font, 52, FontStyle.Bold,
                 ColBlushCream, new Vector2(0f, -10f), new Vector2(1100f, 75f));
             var nameShadow = nameLabel.gameObject.AddComponent<Shadow>();
             nameShadow.effectColor = new Color(0.06f, 0.02f, 0.05f, 0.95f);
             nameShadow.effectDistance = new Vector2(3f, -3f);
 
-            // 3. Middle Prompt: "press enter to console" in italic between name and bottom texts
-            var promptLabel = CreateLabel(centerBox.transform, "press enter to console", font, 18, FontStyle.Italic,
-                ColNudeGlow, new Vector2(0f, -115f), new Vector2(600f, 32f));
-            var promptShadow = promptLabel.gameObject.AddComponent<Shadow>();
+            // 3. Middle Prompt: "press enter to console ➔" in italic between name and bottom texts
+            _creditsPromptLabel = CreateLabel(centerBox.transform, "press enter to console ➔", font, 18, FontStyle.Italic,
+                ColNudishMagenta, new Vector2(0f, -115f), new Vector2(600f, 32f));
+            var promptShadow = _creditsPromptLabel.gameObject.AddComponent<Shadow>();
             promptShadow.effectColor = new Color(0.05f, 0.02f, 0.04f, 0.85f);
             promptShadow.effectDistance = new Vector2(1.5f, -1.5f);
 
-            // --- Bottom Left: Small GitHub symbol + github.com/anushkayerpude in italic (placed above letterbox bar at y = 145f) ---
+            // --- Bottom Left: Small GitHub symbol + github.com/anushkayerpude in nudish magenta italic ---
             GameObject blBox = new GameObject("CreditsBottomLeft");
             blBox.transform.SetParent(creditsObj.transform, false);
             var blRect = blBox.AddComponent<RectTransform>();
@@ -614,7 +623,7 @@ namespace NightWarden.UI
 
                 var ghImg = ghIconObj.AddComponent<Image>();
                 ghImg.sprite = _sprGithubLogo;
-                ghImg.color = ColNudeMagentaItalic;
+                ghImg.color = ColNudishMagenta;
                 ghImg.raycastTarget = false;
             }
 
@@ -632,14 +641,14 @@ namespace NightWarden.UI
             blTxt.fontSize = 19;
             blTxt.fontStyle = FontStyle.Italic;
             blTxt.alignment = TextAnchor.MiddleLeft;
-            blTxt.color = ColNudeMagentaItalic;
+            blTxt.color = ColNudishMagenta;
             blTxt.text = "github.com/anushkayerpude";
 
             var blShadow = blTextObj.AddComponent<Shadow>();
             blShadow.effectColor = new Color(0.05f, 0.02f, 0.04f, 0.90f);
             blShadow.effectDistance = new Vector2(1.5f, -1.5f);
 
-            // --- Bottom Right: Project info in nude magenta italic (above letterbox at y = 145f) ---
+            // --- Bottom Right: Project info in nudish magenta italic ---
             GameObject brBox = new GameObject("CreditsBottomRight");
             brBox.transform.SetParent(creditsObj.transform, false);
             var brRect = brBox.AddComponent<RectTransform>();
@@ -651,7 +660,7 @@ namespace NightWarden.UI
 
             string brText = "web development project\nmade using\nunity";
             var brDesc = CreateLabel(brBox.transform, brText, font, 19, FontStyle.Italic,
-                ColNudeMagentaItalic, new Vector2(-200f, 42f), new Vector2(400f, 85f), TextAnchor.MiddleRight);
+                ColNudishMagenta, new Vector2(-200f, 42f), new Vector2(400f, 85f), TextAnchor.MiddleRight);
             brDesc.lineSpacing = 1.18f;
             var brShadow = brDesc.gameObject.AddComponent<Shadow>();
             brShadow.effectColor = new Color(0.05f, 0.02f, 0.04f, 0.90f);
@@ -728,24 +737,26 @@ namespace NightWarden.UI
 
             // 1. EASY
             string easyBullets = "• Ghosts just roam around — they NEVER come at you!\n• Only direct touch (<1.5m) causes defeat\n• Massive 9.0m safe bomb sanctuary\n• Relaxed 10-minute countdown (4 Pellets)\n• Reach middle of extraction pad to win";
-            CreateDifficultyOptionCard(diffObj.transform, "EASY", "CASUAL ROAMING", easyBullets, font,
+            _difficultyColumns[0] = CreateDifficultyOptionCard(diffObj.transform, 0, "EASY", "CASUAL ROAMING", easyBullets, font,
                 new Vector2(-340f, -25f), colSize,
                 new Color(0.28f, 0.92f, 0.70f), new Color(0.16f, 0.50f, 0.36f, 1f), new Color(0.24f, 0.68f, 0.48f, 1f),
-                () => SelectDifficulty(NightWarden.Core.GameDifficulty.Easy));
+                () => { _focusedDifficultyIndex = 0; SelectDifficulty(NightWarden.Core.GameDifficulty.Easy); });
 
             // 2. MEDIUM
             string medBullets = "• Mildly tricky: Ghosts chase on sight (10.5m)!\n• Moderate 2.85m/s pursuit — outrun by sprinting\n• Safe 4.5m bomb sanctuary + immune while defusing\n• Standard 8-minute countdown (3 Pellets)\n• Reach middle of extraction pad to win";
-            CreateDifficultyOptionCard(diffObj.transform, "MEDIUM", "TACTICAL STALKER", medBullets, font,
+            _difficultyColumns[1] = CreateDifficultyOptionCard(diffObj.transform, 1, "MEDIUM", "TACTICAL STALKER", medBullets, font,
                 new Vector2(0f, -25f), colSize,
                 new Color(0.98f, 0.78f, 0.28f), new Color(0.68f, 0.46f, 0.16f, 1f), new Color(0.88f, 0.58f, 0.20f, 1f),
-                () => SelectDifficulty(NightWarden.Core.GameDifficulty.Medium));
+                () => { _focusedDifficultyIndex = 1; SelectDifficulty(NightWarden.Core.GameDifficulty.Medium); });
 
             // 3. HARD
             string hardBullets = "• Tricky! Ghosts come at you near the bomb!\n• 0m bomb proximity shield: ONLY safe while diffusing!\n• Fast 3.65m/s pursuit; hears footsteps & alerts fast\n• Intense 5-minute countdown (1 Pellet)\n• Reach middle of extraction pad to win";
-            CreateDifficultyOptionCard(diffObj.transform, "HARD", "CORRIDOR SIEGE", hardBullets, font,
+            _difficultyColumns[2] = CreateDifficultyOptionCard(diffObj.transform, 2, "HARD", "CORRIDOR SIEGE", hardBullets, font,
                 new Vector2(340f, -25f), colSize,
                 new Color(0.95f, 0.30f, 0.40f), new Color(0.70f, 0.18f, 0.26f, 1f), new Color(0.90f, 0.24f, 0.35f, 1f),
-                () => SelectDifficulty(NightWarden.Core.GameDifficulty.Hard));
+                () => { _focusedDifficultyIndex = 2; SelectDifficulty(NightWarden.Core.GameDifficulty.Hard); });
+
+            UpdateDifficultyFocusUI();
 
             // Bottom Bar: Back to Briefing & Shortcuts
             CreateActionPillButton(diffObj.transform, "Btn_BackToBriefing", "← REVIEW BRIEFING", font,
@@ -753,13 +764,13 @@ namespace NightWarden.UI
                 new Color(0.20f, 0.08f, 0.16f, 0.92f), new Color(0.32f, 0.14f, 0.26f, 1f), ColMutedRose,
                 OnBackToBriefingClicked, out _, out _);
 
-            CreateLabel(diffObj.transform, "Hotkeys:  [1] Easy   •   [2] Medium   •   [3] Hard   •   [ESC] Review Briefing", font, 12, FontStyle.Italic,
-                new Color(0.75f, 0.52f, 0.62f, 0.75f), new Vector2(140f, -250f), new Vector2(620f, 26f));
+            CreateLabel(diffObj.transform, "Use [← / →] Arrows & [ENTER] to Select   •   [1] Easy   •   [2] Medium   •   [3] Hard   •   [ESC] Briefing", font, 12, FontStyle.Italic,
+                new Color(0.75f, 0.52f, 0.62f, 0.75f), new Vector2(140f, -250f), new Vector2(650f, 26f));
 
             return diffObj;
         }
 
-        private GameObject CreateDifficultyOptionCard(Transform parent, string title, string subtitle, string bullets,
+        private GameObject CreateDifficultyOptionCard(Transform parent, int index, string title, string subtitle, string bullets,
             Font font, Vector2 pos, Vector2 size, Color badgeColor, Color btnColor, Color btnHoverColor,
             UnityEngine.Events.UnityAction onClick)
         {
@@ -776,6 +787,7 @@ namespace NightWarden.UI
                 bg.sprite = _sprDoodleCard;
                 bg.type = Image.Type.Sliced;
             }
+            if (index >= 0 && index < 3) _difficultyBgs[index] = bg;
 
             // Sketchy Border
             if (_sprDoodleBorder != null)
@@ -792,7 +804,10 @@ namespace NightWarden.UI
                 bImg.type = Image.Type.Sliced;
                 bImg.color = new Color(badgeColor.r, badgeColor.g, badgeColor.b, 0.65f);
                 bImg.raycastTarget = false;
+                if (index >= 0 && index < 3) _difficultyBorders[index] = bImg;
             }
+
+            if (index >= 0 && index < 3) _difficultyBadgeColors[index] = badgeColor;
 
             // Top Badge Pill
             CreatePillBadge(col.transform, title, font, 15, new Vector2(0f, 130f), new Vector2(230f, 34f),
@@ -812,11 +827,100 @@ namespace NightWarden.UI
             bulletLabel.lineSpacing = 1.25f;
 
             // Action Button
+            Text btnTxt;
+            Image btnImg;
             CreateActionPillButton(col.transform, "Btn_Select_" + title, "SELECT " + title + " ➔", font,
                 new Vector2(0f, -125f), new Vector2(240f, 44f),
-                btnColor, btnHoverColor, ColBlushCream, onClick, out _, out _);
+                btnColor, btnHoverColor, ColBlushCream, onClick, out btnTxt, out btnImg);
+
+            if (index >= 0 && index < 3)
+            {
+                _difficultyBtnTexts[index] = btnTxt;
+                _difficultyBtnImgs[index] = btnImg;
+            }
 
             return col;
+        }
+
+        private void UpdateDifficultyFocusUI()
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                bool isFocused = (i == _focusedDifficultyIndex);
+                if (_difficultyColumns[i] != null)
+                {
+                    float targetScale = isFocused ? 1.05f : 0.97f;
+                    _difficultyColumns[i].transform.localScale = new Vector3(targetScale, targetScale, 1f);
+                }
+                if (_difficultyBorders[i] != null)
+                {
+                    Color c = _difficultyBadgeColors[i];
+                    _difficultyBorders[i].color = isFocused 
+                        ? new Color(c.r, c.g, c.b, 1.0f) 
+                        : new Color(c.r, c.g, c.b, 0.35f);
+                }
+                if (_difficultyBgs[i] != null)
+                {
+                    _difficultyBgs[i].color = isFocused 
+                        ? new Color(0.12f, 0.05f, 0.10f, 0.98f) 
+                        : new Color(0.06f, 0.035f, 0.055f, 0.94f);
+                }
+                if (_difficultyBtnTexts[i] != null)
+                {
+                    string titleName = (i == 0) ? "EASY" : (i == 1 ? "MEDIUM" : "HARD");
+                    _difficultyBtnTexts[i].text = isFocused ? ("▶ SELECT " + titleName + " ◀") : ("SELECT " + titleName + " ➔");
+                }
+                if (_difficultyBtnImgs[i] != null && isFocused)
+                {
+                    Color c = _difficultyBadgeColors[i];
+                    _difficultyBtnImgs[i].color = new Color(c.r * 0.75f, c.g * 0.75f, c.b * 0.75f, 1.0f);
+                }
+            }
+        }
+
+        private IEnumerator PlayGtaSlideFadeIn(CanvasGroup group, RectTransform rect, float duration, float startScale, float targetScale)
+        {
+            if (group == null) yield break;
+            group.alpha = 0f;
+            if (rect != null) rect.localScale = new Vector3(startScale, startScale, 1f);
+
+            float elapsed = 0f;
+            while (elapsed < duration)
+            {
+                if (_skipCurrentSlideRequested) break;
+                elapsed += Time.unscaledDeltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+                float ease = Mathf.SmoothStep(0f, 1f, t);
+                group.alpha = ease;
+                if (rect != null)
+                {
+                    float s = Mathf.Lerp(startScale, targetScale, ease);
+                    rect.localScale = new Vector3(s, s, 1f);
+                }
+                yield return null;
+            }
+            group.alpha = 1f;
+            if (rect != null) rect.localScale = new Vector3(targetScale, targetScale, 1f);
+        }
+
+        private IEnumerator PlayGtaSlideFadeOut(CanvasGroup group, RectTransform rect, float duration, float fromScale, float endScale)
+        {
+            if (group == null) yield break;
+            float elapsed = 0f;
+            while (elapsed < duration)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+                float ease = t * t * (3f - 2f * t);
+                group.alpha = 1f - ease;
+                if (rect != null)
+                {
+                    float s = Mathf.Lerp(fromScale, endScale, t);
+                    rect.localScale = new Vector3(s, s, 1f);
+                }
+                yield return null;
+            }
+            group.alpha = 0f;
         }
 
         private IEnumerator PlayGtaSlideRoutine(CanvasGroup group, RectTransform rect, float fadeInDur, float holdDur, float fadeOutDur)
@@ -824,34 +928,12 @@ namespace NightWarden.UI
             if (group == null) yield break;
             _skipCurrentSlideRequested = false;
 
-            group.alpha = 0f;
-            float startScale = 0.94f;
-            float midScale = 1.01f;
-            float holdEndScale = 1.035f;
-            float endScale = 1.065f;
-
-            if (rect != null) rect.localScale = new Vector3(startScale, startScale, 1f);
-
-            // 1. GTA 6 slow cinematic dissolve in + push scale
-            float elapsed = 0f;
-            while (elapsed < fadeInDur)
-            {
-                if (_skipCurrentSlideRequested) break;
-                elapsed += Time.unscaledDeltaTime;
-                float t = Mathf.Clamp01(elapsed / fadeInDur);
-                float ease = Mathf.SmoothStep(0f, 1f, t);
-                group.alpha = ease;
-                if (rect != null)
-                {
-                    float s = Mathf.Lerp(startScale, midScale, ease);
-                    rect.localScale = new Vector3(s, s, 1f);
-                }
-                yield return null;
-            }
-            group.alpha = 1f;
+            yield return StartCoroutine(PlayGtaSlideFadeIn(group, rect, fadeInDur, 0.94f, 1.01f));
 
             // 2. Cinematic slow drift hold
-            elapsed = 0f;
+            float elapsed = 0f;
+            float midScale = 1.01f;
+            float holdEndScale = 1.035f;
             while (elapsed < holdDur && !_skipCurrentSlideRequested)
             {
                 elapsed += Time.unscaledDeltaTime;
@@ -865,22 +947,8 @@ namespace NightWarden.UI
             }
 
             // 3. GTA 6 slow dissolve out + push forward
-            elapsed = 0f;
-            float fromScale = (rect != null) ? rect.localScale.x : midScale;
-            while (elapsed < fadeOutDur)
-            {
-                elapsed += Time.unscaledDeltaTime;
-                float t = Mathf.Clamp01(elapsed / fadeOutDur);
-                float ease = t * t * (3f - 2f * t);
-                group.alpha = 1f - ease;
-                if (rect != null)
-                {
-                    float s = Mathf.Lerp(fromScale, endScale, t);
-                    rect.localScale = new Vector3(s, s, 1f);
-                }
-                yield return null;
-            }
-            group.alpha = 0f;
+            float currentScale = (rect != null) ? rect.localScale.x : midScale;
+            yield return StartCoroutine(PlayGtaSlideFadeOut(group, rect, fadeOutDur, currentScale, 1.065f));
             _skipCurrentSlideRequested = false;
         }
 
@@ -899,12 +967,22 @@ namespace NightWarden.UI
 
             yield return new WaitForSecondsRealtime(0.35f);
 
-            // --- 2. DIRECTED & DEVELOPED CREDITS CARD ---
+            // --- 2. DIRECTED & DEVELOPED CREDITS CARD (Interactive Wait for ENTER) ---
             _isShowingCreditsScreen = true;
+            _enterPressedOnCredits = false;
+            _skipCurrentSlideRequested = false;
             if (_creditsScreenObj != null)
             {
                 _creditsScreenObj.SetActive(true);
-                yield return StartCoroutine(PlayGtaSlideRoutine(_creditsScreenCanvasGroup, _creditsCenterBoxRect, 1.6f, 2.6f, 1.1f));
+                yield return StartCoroutine(PlayGtaSlideFadeIn(_creditsScreenCanvasGroup, _creditsCenterBoxRect, 1.6f, 0.94f, 1.01f));
+
+                // Actually wait for player to press ENTER before dissolving out!
+                while (!_enterPressedOnCredits && !_skipCurrentSlideRequested)
+                {
+                    yield return null;
+                }
+
+                yield return StartCoroutine(PlayGtaSlideFadeOut(_creditsScreenCanvasGroup, _creditsCenterBoxRect, 0.9f, 1.01f, 1.06f));
                 _creditsScreenObj.SetActive(false);
             }
             _isShowingCreditsScreen = false;
@@ -1030,17 +1108,64 @@ namespace NightWarden.UI
 
             if (_isShowingDifficultyScreen && !_isLaunching)
             {
-                if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1))
+                bool leftPressed = Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.W);
+                bool rightPressed = Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.S);
+#if ENABLE_INPUT_SYSTEM
+                if (UnityEngine.InputSystem.Keyboard.current != null)
                 {
+                    if (UnityEngine.InputSystem.Keyboard.current.leftArrowKey.wasPressedThisFrame ||
+                        UnityEngine.InputSystem.Keyboard.current.aKey.wasPressedThisFrame ||
+                        UnityEngine.InputSystem.Keyboard.current.upArrowKey.wasPressedThisFrame ||
+                        UnityEngine.InputSystem.Keyboard.current.wKey.wasPressedThisFrame) leftPressed = true;
+
+                    if (UnityEngine.InputSystem.Keyboard.current.rightArrowKey.wasPressedThisFrame ||
+                        UnityEngine.InputSystem.Keyboard.current.dKey.wasPressedThisFrame ||
+                        UnityEngine.InputSystem.Keyboard.current.downArrowKey.wasPressedThisFrame ||
+                        UnityEngine.InputSystem.Keyboard.current.sKey.wasPressedThisFrame) rightPressed = true;
+                }
+#endif
+
+                if (leftPressed)
+                {
+                    int prevIndex = _focusedDifficultyIndex;
+                    _focusedDifficultyIndex = Mathf.Clamp(_focusedDifficultyIndex - 1, 0, 2);
+                    if (_focusedDifficultyIndex != prevIndex)
+                    {
+                        PlayAudio(_tickClip);
+                        UpdateDifficultyFocusUI();
+                    }
+                }
+                else if (rightPressed)
+                {
+                    int prevIndex = _focusedDifficultyIndex;
+                    _focusedDifficultyIndex = Mathf.Clamp(_focusedDifficultyIndex + 1, 0, 2);
+                    if (_focusedDifficultyIndex != prevIndex)
+                    {
+                        PlayAudio(_tickClip);
+                        UpdateDifficultyFocusUI();
+                    }
+                }
+                else if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1))
+                {
+                    _focusedDifficultyIndex = 0;
+                    UpdateDifficultyFocusUI();
                     SelectDifficulty(NightWarden.Core.GameDifficulty.Easy);
                 }
                 else if (Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2))
                 {
+                    _focusedDifficultyIndex = 1;
+                    UpdateDifficultyFocusUI();
                     SelectDifficulty(NightWarden.Core.GameDifficulty.Medium);
                 }
                 else if (Input.GetKeyDown(KeyCode.Alpha3) || Input.GetKeyDown(KeyCode.Keypad3))
                 {
+                    _focusedDifficultyIndex = 2;
+                    UpdateDifficultyFocusUI();
                     SelectDifficulty(NightWarden.Core.GameDifficulty.Hard);
+                }
+                else if (confirmPressed)
+                {
+                    SelectDifficulty((NightWarden.Core.GameDifficulty)_focusedDifficultyIndex);
                 }
                 else if (cancelPressed)
                 {
@@ -1049,8 +1174,31 @@ namespace NightWarden.UI
                 return;
             }
 
-            // If on Title or Credits Screen, space/enter/click advances slide, escape skips to briefing
-            if (_isShowingTitleScreen || _isShowingCreditsScreen)
+            // If on Credits Screen, wait for player to press enter/space/click
+            if (_isShowingCreditsScreen)
+            {
+                if (_creditsPromptLabel != null)
+                {
+                    float pulse = 0.50f + 0.50f * Mathf.Sin(Time.unscaledTime * 4.5f);
+                    Color c = ColNudishMagenta;
+                    _creditsPromptLabel.color = new Color(c.r, c.g, c.b, pulse);
+                }
+
+                if (cancelPressed)
+                {
+                    _enterPressedOnCredits = true;
+                    SkipToIntroBriefing();
+                }
+                else if (confirmPressed && !_enterPressedOnCredits)
+                {
+                    PlayAudio(_pingClip);
+                    _enterPressedOnCredits = true;
+                }
+                return;
+            }
+
+            // If on Title Screen, space/enter/click advances slide, escape skips to briefing
+            if (_isShowingTitleScreen)
             {
                 if (cancelPressed)
                 {
@@ -1224,6 +1372,7 @@ namespace NightWarden.UI
             if (_cardRect != null) _cardRect.gameObject.SetActive(false);
 
             _isShowingDifficultyScreen = true;
+            UpdateDifficultyFocusUI();
             if (_difficultyCardObj != null)
             {
                 _difficultyCardObj.SetActive(true);
@@ -1248,6 +1397,7 @@ namespace NightWarden.UI
             _isShowingTitleScreen = false;
 
             _isShowingDifficultyScreen = true;
+            UpdateDifficultyFocusUI();
             if (_difficultyCardObj != null)
             {
                 _difficultyCardObj.SetActive(true);
@@ -1284,6 +1434,15 @@ namespace NightWarden.UI
 
             _currentActIndex = 2; // Return to controls act
             DisplayAct(_currentActIndex, false);
+        }
+
+        private void PlayAudio(AudioClip clip, float volume = 0.35f, float pitch = 1f)
+        {
+            if (_audioSource != null && clip != null)
+            {
+                _audioSource.pitch = pitch;
+                _audioSource.PlayOneShot(clip, volume);
+            }
         }
 
         public void SelectDifficulty(NightWarden.Core.GameDifficulty difficulty)
