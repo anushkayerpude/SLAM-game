@@ -3108,13 +3108,13 @@ MonoBehaviour:
   patrolSpeed: 2.2
   waitTimeAtWaypoint: 3
   investigateSpeed: 3.2
-  chaseSpeed: 3.8
+  chaseSpeed: 4.4
   searchDuration: 5
   hearingThreshold: 0.2
-  attackRange: 1.6
+  attackRange: 1.85
   assignedBomb: {fileID: 0}
   bombHauntRadius: 6.5
-  bombDetectRange: 10.5
+  bombDetectRange: 11
   visionRange: 12
   visionFov: 75
   visionObstacleLayers:
@@ -10947,13 +10947,13 @@ MonoBehaviour:
   patrolSpeed: 2.2
   waitTimeAtWaypoint: 3
   investigateSpeed: 3.2
-  chaseSpeed: 3.8
+  chaseSpeed: 4.4
   searchDuration: 5
   hearingThreshold: 0.2
-  attackRange: 1.6
+  attackRange: 1.85
   assignedBomb: {fileID: 0}
   bombHauntRadius: 6.5
-  bombDetectRange: 10.5
+  bombDetectRange: 11
   visionRange: 12
   visionFov: 75
   visionObstacleLayers:
@@ -16231,13 +16231,13 @@ MonoBehaviour:
   patrolSpeed: 2.2
   waitTimeAtWaypoint: 3
   investigateSpeed: 3.2
-  chaseSpeed: 3.8
+  chaseSpeed: 4.4
   searchDuration: 5
   hearingThreshold: 0.2
-  attackRange: 1.6
+  attackRange: 1.85
   assignedBomb: {fileID: 0}
   bombHauntRadius: 6.5
-  bombDetectRange: 10.5
+  bombDetectRange: 11
   visionRange: 12
   visionFov: 75
   visionObstacleLayers:
@@ -20734,13 +20734,13 @@ MonoBehaviour:
   patrolSpeed: 2.2
   waitTimeAtWaypoint: 3
   investigateSpeed: 3.2
-  chaseSpeed: 3.8
+  chaseSpeed: 4.4
   searchDuration: 5
   hearingThreshold: 0.2
-  attackRange: 1.6
+  attackRange: 1.85
   assignedBomb: {fileID: 0}
   bombHauntRadius: 6.5
-  bombDetectRange: 10.5
+  bombDetectRange: 11
   visionRange: 12
   visionFov: 75
   visionObstacleLayers:

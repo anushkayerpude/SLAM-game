@@ -33,10 +33,10 @@ namespace NightWarden.AI
 
         [Header("Investigation & Chase")]
         [SerializeField] private float investigateSpeed = 3.2f;
-        [SerializeField] private float chaseSpeed = 3.3f; // Creepy spectral stalk pace (mildly uneasy around bombs)
+        [SerializeField] private float chaseSpeed = 4.4f; // Threatening spectral stalk pace (faster than walk 3.6m/s, outrunnable by sprint 6.4m/s)
         [SerializeField] private float searchDuration = 5.0f;
         [SerializeField] private float hearingThreshold = 0.20f;
-        [SerializeField] private float attackRange = 1.6f;
+        [SerializeField] private float attackRange = 1.85f;
 
         [Header("Bomb Haunting Behavior")]
         [SerializeField] private BombObjective assignedBomb;
@@ -48,7 +48,7 @@ namespace NightWarden.AI
         [SerializeField] private float visionRange = 12f;
         [SerializeField] private float visionFov = 75f;
         [SerializeField] private LayerMask visionObstacleLayers = ~0;
-        [SerializeField] private float detectionTimeToChase = 2.8f; // 2.8s grace period before chase initiates
+        [SerializeField] private float detectionTimeToChase = 2.4f; // Grace period before line-of-sight chase initiates
         [SerializeField] private float stunDuration = 4.5f;
 
         [Header("Audio")]
@@ -68,6 +68,8 @@ namespace NightWarden.AI
         private bool _isStunned = false;
         private float _stunTimer = 0f;
         private float _detectionProgress = 0f;
+        private float _chaseRepathTimer = 0f;
+        private float _chaseLostSightTimer = 0f;
         private Light _flashlight;
 
         public GuardState CurrentState => currentState;
@@ -79,7 +81,9 @@ namespace NightWarden.AI
         {
             _agent = GetComponent<NavMeshAgent>();
             _agent.speed = patrolSpeed;
-            _agent.stoppingDistance = 0.5f;
+            _agent.stoppingDistance = 0.6f;
+            _agent.acceleration = 16f;
+            _agent.angularSpeed = 360f;
 
             var player = GameObject.FindWithTag("Player");
             if (player != null) _playerTransform = player.transform;
@@ -292,18 +296,14 @@ namespace NightWarden.AI
                 float playerDistToBomb = _playerTransform != null ? Vector3.Distance(_playerTransform.position, assignedBomb.transform.position) : 999f;
                 bool isDefusing = assignedBomb.IsPlayerInRange && WardenInput.GetDefuseHeld();
 
-                // Player approached bomb or began defusing -> ghost begins mildly uneasy stalking chase!
+                // Player approached bomb or began defusing -> ghost begins relentless stalking chase!
                 if (playerDistToBomb <= bombDetectRange || isDefusing)
                 {
                     if (currentState != GuardState.Chase)
                     {
+                        _detectionProgress = 1.0f;
                         TransitionTo(GuardState.Chase);
                     }
-                }
-                else if (currentState == GuardState.Chase && playerDistToBomb > bombDetectRange + 5f)
-                {
-                    // Player broke away from bomb perimeter -> return to haunting bomb
-                    TransitionTo(GuardState.Patrol);
                 }
             }
 
@@ -418,21 +418,32 @@ namespace NightWarden.AI
             {
                 case GuardState.Patrol:
                     _agent.speed = patrolSpeed;
+                    _agent.autoBraking = true;
+                    _agent.acceleration = 14f;
+                    _agent.angularSpeed = 360f;
                     SetNextPatrolDestination();
                     break;
 
                 case GuardState.Investigate:
                     _agent.speed = investigateSpeed;
+                    _agent.autoBraking = true;
+                    _agent.acceleration = 16f;
                     _agent.SetDestination(_investigationTarget);
                     break;
 
                 case GuardState.Chase:
                     _agent.speed = chaseSpeed;
+                    _agent.autoBraking = false;
+                    _agent.acceleration = 22f;
+                    _agent.angularSpeed = 480f;
+                    _chaseRepathTimer = 0f;
+                    _chaseLostSightTimer = 0f;
                     if (audioSource != null && alertSound != null) audioSource.PlayOneShot(alertSound);
                     break;
 
                 case GuardState.Search:
-                    _agent.speed = patrolSpeed * 1.2f;
+                    _agent.speed = patrolSpeed * 1.3f;
+                    _agent.autoBraking = true;
                     _searchTimer = searchDuration;
                     PickRandomSearchPoint();
                     break;
@@ -443,7 +454,7 @@ namespace NightWarden.AI
         {
             if (assignedBomb != null && !assignedBomb.IsDefused) return;
 
-            var bombs = FindObjectsByType<BombObjective>(FindObjectsSortMode.None);
+            var bombs = FindObjectsByType<BombObjective>();
             BombObjective closest = null;
             float closestDist = float.MaxValue;
             foreach (var b in bombs)
@@ -525,22 +536,62 @@ namespace NightWarden.AI
         {
             if (_playerTransform == null) return;
 
-            if (_agent != null && _agent.isOnNavMesh)
+            bool seesPlayer = CanSeePlayer();
+            if (seesPlayer)
             {
-                _agent.SetDestination(_playerTransform.position);
+                _lastKnownPlayerPos = _playerTransform.position;
+                _chaseLostSightTimer = 0f;
+                _detectionProgress = 1.0f;
             }
             else
             {
-                // Fallback manual chase if outside navmesh
-                transform.position = Vector3.MoveTowards(transform.position, _playerTransform.position, chaseSpeed * Time.deltaTime);
-                Vector3 lookTarget = new Vector3(_playerTransform.position.x, transform.position.y, _playerTransform.position.z);
-                transform.LookAt(lookTarget);
+                _chaseLostSightTimer += Time.deltaTime;
             }
 
-            _lastKnownPlayerPos = _playerTransform.position;
+            // Stutter-free path updates to player position
+            _chaseRepathTimer -= Time.deltaTime;
+            if (_chaseRepathTimer <= 0f)
+            {
+                _chaseRepathTimer = 0.12f;
+                Vector3 target = seesPlayer ? _playerTransform.position : _lastKnownPlayerPos;
+                if (NavMesh.SamplePosition(target, out NavMeshHit hit, 3.5f, NavMesh.AllAreas))
+                {
+                    if (_agent != null && _agent.isOnNavMesh)
+                    {
+                        _agent.SetDestination(hit.position);
+                    }
+                }
+                else
+                {
+                    if (_agent != null && _agent.isOnNavMesh)
+                    {
+                        _agent.SetDestination(target);
+                    }
+                }
+            }
 
-            // Relentless ghost pursuit: Ghosts relentlessly chase player across the district until a bomb is defused!
-            if (Vector3.Distance(transform.position, _playerTransform.position) > 65f)
+            // Fallback manual chase if outside NavMesh
+            if (_agent == null || !_agent.isOnNavMesh)
+            {
+                transform.position = Vector3.MoveTowards(transform.position, _playerTransform.position, chaseSpeed * Time.deltaTime);
+            }
+
+            // Smoothly look towards the player so glowing phantom eyes face the target
+            Vector3 lookDir = (_playerTransform.position - transform.position);
+            lookDir.y = 0;
+            if (lookDir.sqrMagnitude > 0.1f)
+            {
+                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(lookDir), Time.deltaTime * 8f);
+            }
+
+            // If player broke line of sight for > 4.0s and escaped far away (> 24m)
+            float distToPlayer = Vector3.Distance(transform.position, _playerTransform.position);
+            if (!seesPlayer && _chaseLostSightTimer > 4.0f && distToPlayer > 24f)
+            {
+                _investigationTarget = _lastKnownPlayerPos;
+                TransitionTo(GuardState.Search);
+            }
+            else if (distToPlayer > 65f)
             {
                 _investigationTarget = _lastKnownPlayerPos;
                 TransitionTo(GuardState.Search);
