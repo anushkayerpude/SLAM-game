@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 5dc28357dc7bb4c8f8517212ba81b513
+guid: 2ec7c8b6dc94c4bf495a9d18bfacafa9
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 5186487563899859931
-    second: Tex_GameIconGem_0
+      213: 4670243941447998645
+    second: Tex_DoodlePillBorder_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -52,7 +52,7 @@ TextureImporter:
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
   spritePixelsToUnits: 100
-  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteBorder: {x: 56, y: 44, z: 56, w: 44}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
   alphaIsTransparency: 1
@@ -115,12 +115,12 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Tex_GameIconGem_0
+      name: Tex_DoodlePillBorder_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 128
+        width: 256
         height: 128
       alignment: 0
       pivot: {x: 0, y: 0}
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: bd37b3ec5fa1af740800000000000000
-      internalID: 5186487563899859931
+      spriteID: 5bc9d68ee1a00d040800000000000000
+      internalID: 4670243941447998645
       vertices: []
       indices: 
       edges: []

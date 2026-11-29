@@ -14,9 +14,10 @@ namespace NightWarden.UI
 {
     /// <summary>
     /// In-game HUD controller.
-    /// Displays the echo pulse battery bar, shared bomb timer, bomb counter, contextual prompts,
-    /// and a fun, game-style Victory screen inspired by casual/arcade game victory popups
-    /// featuring arched ribbon banner, chunky card frame, reward icons, and nude-magenta palette.
+    /// Displays the echo pulse battery bar, shared bomb timer, bomb counter,
+    /// contextual prompts, and complete Victory / Game Over / Pause screens with Play Again support.
+    /// Features a stylized Gotham Vigilante aesthetic with a hand-drawn doodly look, wobbly sketched double borders,
+    /// doodle bat emblem, stamped seal, and nude-magenta shading.
     /// </summary>
     public class HUDController : MonoBehaviour
     {
@@ -38,38 +39,38 @@ namespace NightWarden.UI
         private static readonly Color ColNudeMagenta = new Color(0.867f, 0.627f, 0.722f, 1f);       // #DDA0B8 Warm Nude Magenta
         private static readonly Color ColNudeGlow = new Color(0.950f, 0.700f, 0.810f, 1f);          // #F2B3CF Glowing Rose Blush
         private static readonly Color ColBlushCream = new Color(1.000f, 0.945f, 0.965f, 1f);        // #FFF1F6 Soft Cream Blush
-        private static readonly Color ColTextShadow = new Color(0.720f, 0.450f, 0.580f, 1f);        // Drop shadow for chunky numbers
-        private static readonly Color ColBtnPlay = new Color(0.860f, 0.380f, 0.550f, 1f);           // Vibrant Nude-Magenta Button Fill
-        private static readonly Color ColBtnPlayHover = new Color(0.960f, 0.480f, 0.650f, 1f);      // Hover Highlight
-        private static readonly Color ColBtnQuit = new Color(0.520f, 0.260f, 0.380f, 1f);           // Soft Muted Rose-Plum Quit Button
-        private static readonly Color ColBtnQuitHover = new Color(0.640f, 0.340f, 0.480f, 1f);
+        private static readonly Color ColMutedRose = new Color(0.660f, 0.400f, 0.500f, 1f);         // #A86680 Muted Mauve
+        private static readonly Color ColDeepPlum = new Color(0.088f, 0.038f, 0.075f, 0.96f);       // #170A13 Velvet Burgundy Card Fill
+        private static readonly Color ColCardBorder = new Color(0.910f, 0.620f, 0.730f, 0.88f);     // Rose-Gold Sketchy Border
+        private static readonly Color ColCapsuleBg = new Color(0.145f, 0.065f, 0.120f, 0.90f);      // Capsule Stat Fill
+        private static readonly Color ColCapsuleBorder = new Color(0.850f, 0.520f, 0.660f, 0.65f);  // Capsule Sketchy Border
+        private static readonly Color ColBtnPlay = new Color(0.800f, 0.365f, 0.520f, 1f);           // #CC5D85 Nude-Magenta Button Fill
+        private static readonly Color ColBtnPlayHover = new Color(0.920f, 0.480f, 0.640f, 1f);      // Hover Highlight
+        private static readonly Color ColBtnQuit = new Color(0.165f, 0.070f, 0.138f, 0.92f);        // Frosted Plum Quit Button
+        private static readonly Color ColBtnQuitHover = new Color(0.280f, 0.130f, 0.240f, 0.95f);
 
-        // --- Sprites Cached ---
-        private static Sprite _sprGameVictoryBanner;
-        private static Sprite _sprGameCardFrame;
-        private static Sprite _sprGameIconBomb;
-        private static Sprite _sprGameIconCoin;
-        private static Sprite _sprGameIconGift;
-        private static Sprite _sprGameIconGem;
-        private static Sprite _sprGamePillButton;
-
-        // Fallbacks for other menus
-        private static Sprite _sprRoundedCard;
-        private static Sprite _sprRoundedBorder;
-        private static Sprite _sprRoundedPill;
+        // --- Doodle UI Sprites Cached ---
+        private static Sprite _sprDoodleCard;
+        private static Sprite _sprDoodleBorder;
+        private static Sprite _sprDoodlePill;
+        private static Sprite _sprDoodlePillBorder;
+        private static Sprite _sprDoodleBatEmblem;
+        private static Sprite _sprDoodleStamp;
+        private static Sprite _sprDoodleSquiggle;
 
         private EchoPulse _echoPulse;
         private TakedownAction _takedownAction;
         private GameObject _endgameCanvasObj;
-        private RectTransform _victoryPopupRect;
+        private RectTransform _victoryCardRect;
         private AudioSource _uiAudioSource;
         private AudioClip _victoryChimeClip;
 
-        // Game-style victory text handles
-        private Text _victoryScoreText;
-        private Text _victoryItem1Text;
-        private Text _victoryItem2Text;
-        private Text _victoryItem3Text;
+        // Telemetry readout handles
+        private Text _victoryRankText;
+        private Text _victoryRankSubText;
+        private Text _victoryTimeText;
+        private Text _victoryBombsText;
+        private Text _victoryStatusDotText;
         private Coroutine _victoryAnimCoroutine;
 
         private void Awake()
@@ -109,7 +110,21 @@ namespace NightWarden.UI
             if (GameManager.Instance != null)
             {
                 GameState s = GameManager.Instance.CurrentState;
-                if (s == GameState.Victory || s == GameState.GameOver)
+                if (s == GameState.Victory)
+                {
+                    // Pulse status dot
+                    if (_victoryStatusDotText != null)
+                    {
+                        float pulse = (Mathf.Sin(Time.unscaledTime * 5f) + 1f) * 0.5f;
+                        _victoryStatusDotText.color = Color.Lerp(new Color(1f, 0.25f, 0.45f, 1f), ColNudeGlow, pulse);
+                    }
+
+                    if (WardenInput.GetConfirmDown() || Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return))
+                    {
+                        OnRetryClicked();
+                    }
+                }
+                else if (s == GameState.GameOver)
                 {
                     if (WardenInput.GetConfirmDown() || Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return))
                     {
@@ -209,92 +224,109 @@ namespace NightWarden.UI
                 {
                     PopulateVictoryTelemetry();
 
-                    // Play celebratory game victory chime
+                    // Play celebratory decrypt chime
                     if (_uiAudioSource != null && _victoryChimeClip != null)
                     {
                         _uiAudioSource.PlayOneShot(_victoryChimeClip, 0.90f);
                     }
 
-                    // Juicy elastic bounce entrance
-                    if (_victoryPopupRect != null)
+                    // Punch-in scale entrance
+                    if (_victoryCardRect != null)
                     {
                         if (_victoryAnimCoroutine != null) StopCoroutine(_victoryAnimCoroutine);
-                        _victoryAnimCoroutine = StartCoroutine(AnimateVictoryEntrance(_victoryPopupRect));
+                        _victoryAnimCoroutine = StartCoroutine(AnimateVictoryEntrance(_victoryCardRect));
                     }
                 }
             }
         }
 
-        private IEnumerator AnimateVictoryEntrance(RectTransform popup)
+        private IEnumerator AnimateVictoryEntrance(RectTransform card)
         {
             float elapsed = 0f;
-            float duration = 0.46f;
-            popup.localScale = Vector3.zero;
+            float duration = 0.40f;
+            card.localScale = new Vector3(0.85f, 0.85f, 1f);
 
             while (elapsed < duration)
             {
                 elapsed += Time.unscaledDeltaTime;
                 float t = Mathf.Clamp01(elapsed / duration);
 
-                // Juicy elastic / overshoot pop-up curve (0 -> 1.15 -> 0.96 -> 1.0)
+                // Overshoot bounce curve
                 float s;
-                if (t < 0.60f)
+                if (t < 0.65f)
                 {
-                    float p = t / 0.60f;
-                    s = Mathf.Lerp(0f, 1.15f, Mathf.Sin(p * Mathf.PI * 0.5f));
-                }
-                else if (t < 0.82f)
-                {
-                    float p = (t - 0.60f) / 0.22f;
-                    s = Mathf.Lerp(1.15f, 0.96f, p);
+                    float p = t / 0.65f;
+                    s = Mathf.Lerp(0.85f, 1.04f, Mathf.Sin(p * Mathf.PI * 0.5f));
                 }
                 else
                 {
-                    float p = (t - 0.82f) / 0.18f;
-                    s = Mathf.Lerp(0.96f, 1.0f, p);
+                    float p = (t - 0.65f) / 0.35f;
+                    s = Mathf.Lerp(1.04f, 1.00f, p);
                 }
 
-                popup.localScale = new Vector3(s, s, 1f);
+                card.localScale = new Vector3(s, s, 1f);
                 yield return null;
             }
 
-            popup.localScale = Vector3.one;
+            card.localScale = Vector3.one;
         }
 
         private void PopulateVictoryTelemetry()
         {
             var gm = GameManager.Instance;
-            int defused = gm != null ? gm.BombsDefused : 3;
+            float elapsed = gm != null ? gm.ElapsedTime : 60f;
             float remaining = gm != null ? gm.TimeRemaining : 180f;
+            int defused = gm != null ? gm.BombsDefused : 3;
+            int total = gm != null ? gm.TotalBombs : 3;
             int pellets = gm != null ? gm.SmokePelletsRemaining : 3;
 
-            // Calculate dynamic arcade game score
-            int score = (defused * 100) + Mathf.FloorToInt(remaining * 0.5f) + (pellets * 20);
-            if (score <= 0) score = 340;
+            int eMins = Mathf.FloorToInt(elapsed / 60f);
+            int eSecs = Mathf.FloorToInt(elapsed % 60f);
+            int rMins = Mathf.FloorToInt(remaining / 60f);
+            int rSecs = Mathf.FloorToInt(remaining % 60f);
 
-            if (_victoryScoreText != null)
+            string rankTitle;
+            string rankSubtitle;
+
+            if (pellets >= 3 && elapsed <= 180f)
             {
-                _victoryScoreText.text = $"SCORE  {score}";
+                rankTitle = "S - RANK";
+                rankSubtitle = "PHANTOM KNIGHT (UNTOUCHED)";
+            }
+            else if (pellets >= 2)
+            {
+                rankTitle = "A - RANK";
+                rankSubtitle = "DARK DETECTIVE";
+            }
+            else
+            {
+                rankTitle = "B - RANK";
+                rankSubtitle = "SHADOW WARDEN";
             }
 
-            if (_victoryItem1Text != null)
+            if (_victoryRankText != null)
             {
-                _victoryItem1Text.text = $"{defused}";
+                _victoryRankText.text = rankTitle;
             }
-
-            if (_victoryItem2Text != null)
+            if (_victoryRankSubText != null)
             {
-                _victoryItem2Text.text = $"{score - 10}";
+                _victoryRankSubText.text = rankSubtitle;
             }
-
-            if (_victoryItem3Text != null)
+            if (_victoryTimeText != null)
             {
-                _victoryItem3Text.text = "1";
+                _victoryTimeText.text = $"{eMins:00}:{eSecs:00}";
+            }
+            if (_victoryBombsText != null)
+            {
+                _victoryBombsText.text = $"{defused} / {total}";
             }
 
             if (victoryStatsText != null)
             {
-                victoryStatsText.text = $"SCORE {score} • ALL {defused} BOMBS DEFUSED • EXTRACTION COMPLETE";
+                victoryStatsText.text =
+                    $"ALL {defused}/{total} BOMBS DEFUSED  •  EXTRACTION COMPLETE\n" +
+                    $"TIME: {eMins:00}:{eSecs:00}  •  TIME REMAINING: {rMins:00}:{rSecs:00}\n" +
+                    $"SMOKE PELLETS: {pellets}/3  •  RANK: {rankTitle}";
             }
         }
 
@@ -355,142 +387,94 @@ namespace NightWarden.UI
 
         private GameObject BuildVictoryPanel(Transform parent, Font font)
         {
-            // Semi-transparent darkened backdrop vignette
-            GameObject overlay = CreateOverlay(parent, "Panel_Victory", new Color(0.045f, 0.015f, 0.035f, 0.78f));
+            // Dark vignette overlay with subtle wine tint
+            GameObject overlay = CreateOverlay(parent, "Panel_Victory", new Color(0.045f, 0.015f, 0.035f, 0.88f));
 
-            // Root popup transform for bouncy scaling
-            GameObject popupRoot = new GameObject("Popup_VictoryRoot");
-            popupRoot.transform.SetParent(overlay.transform, false);
-            _victoryPopupRect = popupRoot.AddComponent<RectTransform>();
-            _victoryPopupRect.anchorMin = new Vector2(0.5f, 0.5f);
-            _victoryPopupRect.anchorMax = new Vector2(0.5f, 0.5f);
-            _victoryPopupRect.sizeDelta = new Vector2(820f, 620f);
-            _victoryPopupRect.anchoredPosition = new Vector2(0f, 20f);
+            // Main doodly card: deep velvet plum with hand-drawn wobbly double sketchy border
+            Vector2 cardSize = new Vector2(840f, 600f);
+            GameObject card = CreateCard(overlay.transform, "VictoryCard_Doodle", cardSize,
+                ColDeepPlum, ColCardBorder, _sprDoodleCard, _sprDoodleBorder);
+            _victoryCardRect = card.GetComponent<RectTransform>();
 
-            // 1. Chunky Rounded Card Body (Soft pastel nude-blush with chunky bezel)
-            GameObject cardObj = new GameObject("GameCard_Frame");
-            cardObj.transform.SetParent(popupRoot.transform, false);
-            var cardRect = cardObj.AddComponent<RectTransform>();
-            cardRect.anchorMin = new Vector2(0.5f, 0.5f);
-            cardRect.anchorMax = new Vector2(0.5f, 0.5f);
-            cardRect.sizeDelta = new Vector2(800f, 380f);
-            cardRect.anchoredPosition = new Vector2(0f, -10f);
+            // Top Status Pill (Left: Live Link)
+            CreatePillBadge(card.transform, "● LIVE UPLINK // GOTHAM NET", font, 12,
+                new Vector2(-235f, 258f), new Vector2(250f, 32f),
+                new Color(0.22f, 0.08f, 0.16f, 0.90f), ColCapsuleBorder, ColNudeGlow, out _victoryStatusDotText);
 
-            var cardImg = cardObj.AddComponent<Image>();
-            cardImg.sprite = _sprGameCardFrame;
-            cardImg.type = Image.Type.Simple;
-            cardImg.preserveAspect = false;
+            // Top Status Pill (Right: Protocol ID)
+            CreatePillBadge(card.transform, "TACTICAL PROTOCOL v4.9", font, 12,
+                new Vector2(235f, 258f), new Vector2(240f, 32f),
+                new Color(0.22f, 0.08f, 0.16f, 0.90f), ColCapsuleBorder, ColMutedRose, out _);
 
-            // 2. Arched VICTORY Ribbon Banner (Overlapping the top frame)
-            GameObject bannerObj = new GameObject("Ribbon_VictoryBanner");
-            bannerObj.transform.SetParent(popupRoot.transform, false);
-            var bannerRect = bannerObj.AddComponent<RectTransform>();
-            bannerRect.anchorMin = new Vector2(0.5f, 0.5f);
-            bannerRect.anchorMax = new Vector2(0.5f, 0.5f);
-            bannerRect.sizeDelta = new Vector2(620f, 175f);
-            bannerRect.anchoredPosition = new Vector2(0f, 178f);
+            // Center Hand-Drawn Doodle Bat Emblem
+            if (_sprDoodleBatEmblem != null)
+            {
+                CreateImage(card.transform, "BatEmblem_Doodle", _sprDoodleBatEmblem, ColNudeGlow, new Vector2(0f, 206f), new Vector2(100f, 50f));
+            }
 
-            var bannerImg = bannerObj.AddComponent<Image>();
-            bannerImg.sprite = _sprGameVictoryBanner;
-            bannerImg.preserveAspect = true;
+            // Stamped Hand-Drawn Doodle Seal (Angled -7.5°)
+            if (_sprDoodleStamp != null)
+            {
+                var stampObj = CreateImage(card.transform, "Stamp_Doodle", _sprDoodleStamp,
+                    new Color(0.96f, 0.60f, 0.74f, 0.85f), new Vector2(285f, 142f), new Vector2(185f, 82f));
+                stampObj.transform.localRotation = Quaternion.Euler(0f, 0f, -7.5f);
+            }
 
-            // 3. "SCORE 340" (White bubbly bold font with soft shadow)
-            _victoryScoreText = CreateLabel(cardObj.transform, "SCORE  340", font, 40, FontStyle.Bold,
-                Color.white, new Vector2(0f, 52f), new Vector2(500f, 54f));
-            AddSoftDropShadow(_victoryScoreText.gameObject, ColTextShadow, new Vector2(2f, -2.5f));
+            // Main Title
+            var titleText = CreateLabel(card.transform, "GOTHAM PROTECTED", font, 46, FontStyle.Bold,
+                ColBlushCream, new Vector2(0f, 150f), new Vector2(680f, 54f));
+            var titleShadow = titleText.gameObject.AddComponent<Shadow>();
+            titleShadow.effectColor = new Color(0.25f, 0.05f, 0.15f, 0.9f);
+            titleShadow.effectDistance = new Vector2(2.5f, -2.5f);
 
-            // 4. Three Reward Items in a Row (Y = -46)
-            float itemY = -46f;
+            // Hand-Drawn Double Squiggle Underline under title
+            if (_sprDoodleSquiggle != null)
+            {
+                CreateImage(card.transform, "Squiggle_Underline", _sprDoodleSquiggle,
+                    new Color(0.92f, 0.58f, 0.72f, 0.85f), new Vector2(0f, 124f), new Vector2(460f, 22f));
+            }
 
-            // Item 1: Cute Bomb / Gem + Count "3" (or "34")
-            CreateRewardItem(cardObj.transform, "Item_Bomb", _sprGameIconBomb ?? _sprGameIconGem,
-                new Vector2(-230f, itemY), "3", font, out _victoryItem1Text);
+            // Subtitle
+            CreateLabel(card.transform, "~ THREAT LEVEL ZERO • SECTOR CLEARED ~", font, 15, FontStyle.Bold,
+                ColNudeGlow, new Vector2(0f, 102f), new Vector2(640f, 24f));
 
-            // Item 2: Cute Gold Coin + Count "330"
-            CreateRewardItem(cardObj.transform, "Item_Coin", _sprGameIconCoin,
-                new Vector2(0f, itemY), "330", font, out _victoryItem2Text);
+            // Horizontal decorative divider
+            CreateBar(card.transform, new Vector2(0f, 86f), new Vector2(740f, 1.5f), new Color(0.85f, 0.50f, 0.65f, 0.40f));
 
-            // Item 3: Cute Gift Box + Count "1"
-            CreateRewardItem(cardObj.transform, "Item_Gift", _sprGameIconGift,
-                new Vector2(230f, itemY), "1", font, out _victoryItem3Text);
+            // --- 3 TELEMETRY CAPSULES (Hand-Drawn Doodle Cards) ---
+            Vector2 capSize = new Vector2(235f, 126f);
+            float capY = 16f;
 
-            // 5. Buttons Row Below Card (Y = -250)
-            CreateGameButton(popupRoot.transform, "Btn_PlayAgain", "PLAY AGAIN", font,
-                new Vector2(-135f, -250f), new Vector2(250f, 62f),
+            // Capsule 1: Bombs Defused
+            CreateTelemetryCapsule(card.transform, "Cap_Bombs", new Vector2(-255f, capY), capSize,
+                "EXPLOSIVE CHARGES", font, "3 / 3", "ALL CHARGES NEUTRALIZED", out _victoryBombsText, out _);
+
+            // Capsule 2: Mission Time
+            CreateTelemetryCapsule(card.transform, "Cap_Time", new Vector2(0f, capY), capSize,
+                "MISSION DURATION", font, "01:42", "EXTRACTION SECURED", out _victoryTimeText, out _);
+
+            // Capsule 3: Vigilante Rating
+            CreateTelemetryCapsule(card.transform, "Cap_Rating", new Vector2(255f, capY), capSize,
+                "VIGILANTE RATING", font, "S - RANK", "PHANTOM KNIGHT", out _victoryRankText, out _victoryRankSubText);
+            _victoryRankText.color = new Color(1.0f, 0.88f, 0.48f, 1f); // Celebratory gold-rose accent
+
+            // --- CLEARANCE PROGRESS TALLY BAR (Hand-Drawn Doodle Style) ---
+            CreateClearanceTally(card.transform, font, new Vector2(0f, -74f), new Vector2(746f, 16f));
+
+            // --- ACTION BUTTONS (Smooth Doodle Pill Buttons in Nude Magenta) ---
+            CreateActionPillButton(card.transform, "Btn_PlayAgain", "↺  RE-DEPLOY", font,
+                new Vector2(-140f, -165f), new Vector2(250f, 58f),
                 ColBtnPlay, ColBtnPlayHover, Color.white, OnRetryClicked);
 
-            CreateGameButton(popupRoot.transform, "Btn_QuitVictory", "QUIT", font,
-                new Vector2(135f, -250f), new Vector2(200f, 62f),
-                ColBtnQuit, ColBtnQuitHover, Color.white, OnQuitClicked);
+            CreateActionPillButton(card.transform, "Btn_QuitVictory", "✕  STAND DOWN", font,
+                new Vector2(140f, -165f), new Vector2(220f, 58f),
+                ColBtnQuit, ColBtnQuitHover, ColBlushCream, OnQuitClicked);
 
-            // Replay Hint Below Buttons
-            CreateLabel(popupRoot.transform, "Press [ENTER] or [SPACE] to replay", font, 14, FontStyle.Italic,
-                new Color(0.88f, 0.72f, 0.80f, 0.90f), new Vector2(0f, -300f), new Vector2(600f, 24f));
+            // Replay Hotkey Hint
+            CreateLabel(card.transform, "Press [ENTER] or [SPACE] to immediately re-deploy into Gotham", font, 14, FontStyle.Italic,
+                new Color(0.85f, 0.65f, 0.75f, 0.85f), new Vector2(0f, -225f), new Vector2(680f, 24f));
 
             return overlay;
-        }
-
-        private void CreateRewardItem(Transform parent, string name, Sprite icon, Vector2 pos, string initialVal, Font font, out Text valTextOut)
-        {
-            GameObject itemObj = new GameObject(name);
-            itemObj.transform.SetParent(parent, false);
-            var rect = itemObj.AddComponent<RectTransform>();
-            rect.anchoredPosition = pos;
-            rect.sizeDelta = new Vector2(170f, 90f);
-
-            // Icon (Left side)
-            GameObject iconObj = new GameObject("Icon");
-            iconObj.transform.SetParent(itemObj.transform, false);
-            var iconRect = iconObj.AddComponent<RectTransform>();
-            iconRect.anchoredPosition = new Vector2(-38f, 0f);
-            iconRect.sizeDelta = new Vector2(74f, 74f);
-
-            var img = iconObj.AddComponent<Image>();
-            img.sprite = icon;
-            img.preserveAspect = true;
-
-            // Value Text (Right side of icon)
-            valTextOut = CreateLabel(itemObj.transform, initialVal, font, 38, FontStyle.Bold,
-                Color.white, new Vector2(40f, 0f), new Vector2(90f, 50f));
-            valTextOut.alignment = TextAnchor.MiddleLeft;
-            AddSoftDropShadow(valTextOut.gameObject, ColTextShadow, new Vector2(2f, -2.5f));
-        }
-
-        private void CreateGameButton(Transform parent, string name, string label, Font font, Vector2 pos, Vector2 size,
-            Color normalCol, Color hoverCol, Color textCol, UnityEngine.Events.UnityAction onClick)
-        {
-            GameObject btnObj = new GameObject(name);
-            btnObj.transform.SetParent(parent, false);
-            var rect = btnObj.AddComponent<RectTransform>();
-            rect.anchoredPosition = pos;
-            rect.sizeDelta = size;
-
-            var img = btnObj.AddComponent<Image>();
-            if (_sprGamePillButton != null)
-            {
-                img.sprite = _sprGamePillButton;
-                img.type = Image.Type.Sliced;
-            }
-            img.color = normalCol;
-
-            var btn = btnObj.AddComponent<Button>();
-            var colors = btn.colors;
-            colors.normalColor = Color.white;
-            colors.highlightedColor = hoverCol;
-            colors.pressedColor = new Color(0.85f, 0.85f, 0.85f, 1f);
-            btn.colors = colors;
-            btn.onClick.AddListener(onClick);
-
-            var lbl = CreateLabel(btnObj.transform, label, font, 22, FontStyle.Bold, textCol, new Vector2(0f, 2f), size);
-            AddSoftDropShadow(lbl.gameObject, new Color(0.35f, 0.08f, 0.18f, 0.85f), new Vector2(1.5f, -2f));
-        }
-
-        private void AddSoftDropShadow(GameObject target, Color shadowColor, Vector2 distance)
-        {
-            var shadow = target.AddComponent<Shadow>();
-            shadow.effectColor = shadowColor;
-            shadow.effectDistance = distance;
-            shadow.useGraphicAlpha = true;
         }
 
         private GameObject BuildGameOverPanel(Transform parent, Font font)
@@ -498,19 +482,24 @@ namespace NightWarden.UI
             GameObject overlay = CreateOverlay(parent, "Panel_GameOver", new Color(0.09f, 0.02f, 0.03f, 0.86f));
             GameObject card = CreateCard(overlay.transform, "GameOverCard", new Vector2(740f, 440f),
                 new Color(0.10f, 0.04f, 0.06f, 0.96f), new Color(0.95f, 0.24f, 0.28f, 0.90f),
-                _sprRoundedCard, _sprRoundedBorder);
+                _sprDoodleCard, _sprDoodleBorder);
+
+            CreatePillBadge(card.transform, "MISSION ABORTED // CRITICAL FAILURE", font, 12,
+                new Vector2(0f, 190f), new Vector2(340f, 28f),
+                new Color(0.28f, 0.06f, 0.08f, 0.9f), new Color(0.95f, 0.24f, 0.28f, 0.6f),
+                new Color(1f, 0.5f, 0.55f, 1f), out _);
 
             CreateLabel(card.transform, "MISSION FAILED", font, 52, FontStyle.Bold,
-                new Color(1.0f, 0.30f, 0.32f, 1f), new Vector2(0f, 132f), new Vector2(640f, 64f));
+                new Color(1.0f, 0.30f, 0.32f, 1f), new Vector2(0f, 128f), new Vector2(640f, 64f));
 
             gameOverReasonText = CreateLabel(card.transform, "You were caught in the district.", font, 20, FontStyle.Normal,
-                new Color(0.95f, 0.85f, 0.85f, 1f), new Vector2(0f, 25f), new Vector2(620f, 120f));
+                new Color(0.95f, 0.85f, 0.85f, 1f), new Vector2(0f, 28f), new Vector2(620f, 120f));
 
-            CreateActionPillButton(card.transform, "Btn_RetryGameOver", "PLAY AGAIN", font,
+            CreateActionPillButton(card.transform, "Btn_RetryGameOver", "↺  RE-DEPLOY", font,
                 new Vector2(-135f, -135f), new Vector2(240f, 56f),
                 new Color(0.82f, 0.22f, 0.26f, 1f), new Color(0.95f, 0.35f, 0.40f, 1f), Color.white, OnRetryClicked);
 
-            CreateActionPillButton(card.transform, "Btn_QuitGameOver", "QUIT", font,
+            CreateActionPillButton(card.transform, "Btn_QuitGameOver", "✕  STAND DOWN", font,
                 new Vector2(135f, -135f), new Vector2(200f, 56f),
                 new Color(0.20f, 0.12f, 0.14f, 1f), new Color(0.32f, 0.18f, 0.22f, 1f), Color.white, OnQuitClicked);
 
@@ -522,27 +511,27 @@ namespace NightWarden.UI
             GameObject overlay = CreateOverlay(parent, "Panel_Pause", new Color(0.02f, 0.04f, 0.08f, 0.80f));
             GameObject card = CreateCard(overlay.transform, "PauseCard", new Vector2(520f, 400f),
                 new Color(0.06f, 0.08f, 0.14f, 0.96f), new Color(0.35f, 0.72f, 0.95f, 0.85f),
-                _sprRoundedCard, _sprRoundedBorder);
+                _sprDoodleCard, _sprDoodleBorder);
 
-            CreateLabel(card.transform, "PAUSED", font, 44, FontStyle.Bold,
+            CreateLabel(card.transform, "TACTICAL PAUSE", font, 42, FontStyle.Bold,
                 new Color(0.70f, 0.90f, 1f, 1f), new Vector2(0f, 130f), new Vector2(440f, 54f));
 
             CreateActionPillButton(card.transform, "Btn_Resume", "RESUME", font,
                 new Vector2(0f, 40f), new Vector2(280f, 52f),
                 new Color(0.18f, 0.55f, 0.78f, 1f), new Color(0.28f, 0.68f, 0.92f, 1f), Color.white, OnResumeClicked);
 
-            CreateActionPillButton(card.transform, "Btn_RestartPause", "PLAY AGAIN", font,
+            CreateActionPillButton(card.transform, "Btn_RestartPause", "RESTART MISSION", font,
                 new Vector2(0f, -28f), new Vector2(280f, 52f),
                 new Color(0.16f, 0.45f, 0.34f, 1f), new Color(0.24f, 0.58f, 0.44f, 1f), Color.white, OnRetryClicked);
 
-            CreateActionPillButton(card.transform, "Btn_QuitPause", "QUIT", font,
+            CreateActionPillButton(card.transform, "Btn_QuitPause", "QUIT TO DESKTOP", font,
                 new Vector2(0f, -98f), new Vector2(280f, 52f),
                 new Color(0.22f, 0.16f, 0.20f, 1f), new Color(0.34f, 0.24f, 0.30f, 1f), Color.white, OnQuitClicked);
 
             return overlay;
         }
 
-        // --- COMMON UI FACTORY HELPERS ---
+        // --- UI FACTORY HELPERS ---
 
         private GameObject CreateOverlay(Transform parent, string name, Color bgColor)
         {
@@ -601,6 +590,117 @@ namespace NightWarden.UI
             return card;
         }
 
+        private GameObject CreateImage(Transform parent, string name, Sprite sprite, Color color, Vector2 pos, Vector2 size)
+        {
+            GameObject obj = new GameObject(name);
+            obj.transform.SetParent(parent, false);
+            var rect = obj.AddComponent<RectTransform>();
+            rect.anchoredPosition = pos;
+            rect.sizeDelta = size;
+
+            var img = obj.AddComponent<Image>();
+            img.sprite = sprite;
+            img.color = color;
+            img.raycastTarget = false;
+            return obj;
+        }
+
+        private void CreatePillBadge(Transform parent, string text, Font font, int fontSize, Vector2 pos, Vector2 size,
+            Color bgColor, Color borderColor, Color textColor, out Text labelOut)
+        {
+            GameObject pill = new GameObject("PillBadge");
+            pill.transform.SetParent(parent, false);
+            var rect = pill.AddComponent<RectTransform>();
+            rect.anchoredPosition = pos;
+            rect.sizeDelta = size;
+
+            var img = pill.AddComponent<Image>();
+            img.color = bgColor;
+            if (_sprDoodlePill != null)
+            {
+                img.sprite = _sprDoodlePill;
+                img.type = Image.Type.Sliced;
+            }
+
+            if (_sprDoodlePillBorder != null)
+            {
+                GameObject borderObj = new GameObject("Border");
+                borderObj.transform.SetParent(pill.transform, false);
+                var bRect = borderObj.AddComponent<RectTransform>();
+                bRect.anchorMin = Vector2.zero;
+                bRect.anchorMax = Vector2.one;
+                bRect.offsetMin = Vector2.zero;
+                bRect.offsetMax = Vector2.zero;
+
+                var bImg = borderObj.AddComponent<Image>();
+                bImg.sprite = _sprDoodlePillBorder;
+                bImg.type = Image.Type.Sliced;
+                bImg.color = borderColor;
+                bImg.raycastTarget = false;
+            }
+
+            labelOut = CreateLabel(pill.transform, text, font, fontSize, FontStyle.Bold, textColor, Vector2.zero, size);
+        }
+
+        private void CreateTelemetryCapsule(Transform parent, string name, Vector2 pos, Vector2 size,
+            string topLabel, Font font, string bigValue, string subLabel, out Text bigTextOut, out Text subTextOut)
+        {
+            GameObject cap = CreateCard(parent, name, size, ColCapsuleBg, ColCapsuleBorder, _sprDoodleCard, _sprDoodleBorder);
+            var rect = cap.GetComponent<RectTransform>();
+            rect.anchoredPosition = pos;
+
+            // Top tag
+            CreateLabel(cap.transform, topLabel, font, 11, FontStyle.Bold, ColMutedRose,
+                new Vector2(0f, 38f), new Vector2(size.x - 20f, 20f));
+
+            // Big central value
+            bigTextOut = CreateLabel(cap.transform, bigValue, font, 32, FontStyle.Bold, ColBlushCream,
+                new Vector2(0f, 6f), new Vector2(size.x - 20f, 40f));
+
+            // Subtitle
+            subTextOut = CreateLabel(cap.transform, subLabel, font, 11, FontStyle.Normal, ColNudeMagenta,
+                new Vector2(0f, -34f), new Vector2(size.x - 20f, 24f));
+        }
+
+        private void CreateClearanceTally(Transform parent, Font font, Vector2 pos, Vector2 size)
+        {
+            GameObject container = new GameObject("TallyMeter");
+            container.transform.SetParent(parent, false);
+            var rect = container.AddComponent<RectTransform>();
+            rect.anchoredPosition = pos;
+            rect.sizeDelta = size;
+
+            // Background slot
+            var bgImg = container.AddComponent<Image>();
+            bgImg.color = new Color(0.12f, 0.05f, 0.10f, 0.95f);
+            if (_sprDoodlePill != null)
+            {
+                bgImg.sprite = _sprDoodlePill;
+                bgImg.type = Image.Type.Sliced;
+            }
+
+            // Fill bar (100% full)
+            GameObject fillObj = new GameObject("Fill");
+            fillObj.transform.SetParent(container.transform, false);
+            var fRect = fillObj.AddComponent<RectTransform>();
+            fRect.anchorMin = Vector2.zero;
+            fRect.anchorMax = Vector2.one;
+            fRect.offsetMin = new Vector2(2f, 2f);
+            fRect.offsetMax = new Vector2(-2f, -2f);
+
+            var fImg = fillObj.AddComponent<Image>();
+            fImg.color = ColNudeGlow;
+            if (_sprDoodlePill != null)
+            {
+                fImg.sprite = _sprDoodlePill;
+                fImg.type = Image.Type.Sliced;
+            }
+
+            // Subtitle label under progress bar
+            CreateLabel(parent, "~ GOTHAM SECTOR LIBERATION: 100% // ZERO CASUALTIES ~", font, 12, FontStyle.Bold,
+                new Color(0.85f, 0.60f, 0.72f, 0.85f), pos + new Vector2(0f, -24f), new Vector2(740f, 22f));
+        }
+
         private void CreateActionPillButton(Transform parent, string name, string label, Font font, Vector2 pos, Vector2 size,
             Color bgColor, Color hoverColor, Color textColor, UnityEngine.Events.UnityAction onClick)
         {
@@ -612,10 +712,28 @@ namespace NightWarden.UI
 
             var img = btnObj.AddComponent<Image>();
             img.color = bgColor;
-            if (_sprRoundedPill != null)
+            if (_sprDoodlePill != null)
             {
-                img.sprite = _sprRoundedPill;
+                img.sprite = _sprDoodlePill;
                 img.type = Image.Type.Sliced;
+            }
+
+            // Doodle Pill Border
+            if (_sprDoodlePillBorder != null)
+            {
+                GameObject borderObj = new GameObject("Border");
+                borderObj.transform.SetParent(btnObj.transform, false);
+                var bRect = borderObj.AddComponent<RectTransform>();
+                bRect.anchorMin = Vector2.zero;
+                bRect.anchorMax = Vector2.one;
+                bRect.offsetMin = Vector2.zero;
+                bRect.offsetMax = Vector2.zero;
+
+                var bImg = borderObj.AddComponent<Image>();
+                bImg.sprite = _sprDoodlePillBorder;
+                bImg.type = Image.Type.Sliced;
+                bImg.color = new Color(1f, 0.88f, 0.94f, 0.80f);
+                bImg.raycastTarget = false;
             }
 
             var btn = btnObj.AddComponent<Button>();
@@ -627,6 +745,17 @@ namespace NightWarden.UI
             btn.onClick.AddListener(onClick);
 
             CreateLabel(btnObj.transform, label, font, 20, FontStyle.Bold, textColor, Vector2.zero, size);
+        }
+
+        private void CreateBar(Transform parent, Vector2 anchoredPos, Vector2 size, Color color)
+        {
+            GameObject bar = new GameObject("AccentBar");
+            bar.transform.SetParent(parent, false);
+            var rect = bar.AddComponent<RectTransform>();
+            rect.anchoredPosition = anchoredPos;
+            rect.sizeDelta = size;
+            var img = bar.AddComponent<Image>();
+            img.color = color;
         }
 
         private Text CreateLabel(Transform parent, string content, Font font, int size, FontStyle style, Color color, Vector2 pos, Vector2 boxSize)
@@ -650,19 +779,15 @@ namespace NightWarden.UI
 
         private static void EnsureUISpritesLoaded()
         {
-            if (_sprGameVictoryBanner != null) return;
+            if (_sprDoodleCard != null) return;
 
-            _sprGameVictoryBanner = Resources.Load<Sprite>("UI/Tex_GameVictoryBanner");
-            _sprGameCardFrame = Resources.Load<Sprite>("UI/Tex_GameCardFrame");
-            _sprGameIconBomb = Resources.Load<Sprite>("UI/Tex_GameIconBomb");
-            _sprGameIconCoin = Resources.Load<Sprite>("UI/Tex_GameIconCoin");
-            _sprGameIconGift = Resources.Load<Sprite>("UI/Tex_GameIconGift");
-            _sprGameIconGem = Resources.Load<Sprite>("UI/Tex_GameIconGem");
-            _sprGamePillButton = Resources.Load<Sprite>("UI/Tex_GamePillButton");
-
-            _sprRoundedCard = Resources.Load<Sprite>("UI/Tex_UIRoundedCard");
-            _sprRoundedBorder = Resources.Load<Sprite>("UI/Tex_UIRoundedBorder");
-            _sprRoundedPill = Resources.Load<Sprite>("UI/Tex_UIRoundedPill");
+            _sprDoodleCard = Resources.Load<Sprite>("UI/Tex_DoodleCard");
+            _sprDoodleBorder = Resources.Load<Sprite>("UI/Tex_DoodleBorder");
+            _sprDoodlePill = Resources.Load<Sprite>("UI/Tex_DoodlePill");
+            _sprDoodlePillBorder = Resources.Load<Sprite>("UI/Tex_DoodlePillBorder");
+            _sprDoodleBatEmblem = Resources.Load<Sprite>("UI/Tex_DoodleBatEmblem");
+            _sprDoodleStamp = Resources.Load<Sprite>("UI/Tex_DoodleStamp");
+            _sprDoodleSquiggle = Resources.Load<Sprite>("UI/Tex_DoodleSquiggle");
         }
 
         // --- BUTTON CALLBACKS ---

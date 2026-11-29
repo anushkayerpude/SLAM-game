@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 22d47298c6b9341a0bb7943a455890f5
+guid: 47724f00abac845139325db20c3ad582
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -6522883170703338286
-    second: Tex_GamePillButton_0
+      213: 2767953386944769376
+    second: Tex_DoodleBatEmblem_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -52,7 +52,7 @@ TextureImporter:
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
   spritePixelsToUnits: 100
-  spriteBorder: {x: 32, y: 28, z: 32, w: 28}
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
   alphaIsTransparency: 1
@@ -115,13 +115,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Tex_GamePillButton_0
+      name: Tex_DoodleBatEmblem_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 128
-        height: 64
+        width: 320
+        height: 160
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 2d49ad2e0501a75a0800000000000000
-      internalID: -6522883170703338286
+      spriteID: 06daeafa0feb96620800000000000000
+      internalID: 2767953386944769376
       vertices: []
       indices: 
       edges: []

@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: b31587ffbb13246eb9626df4e002dd15
+guid: 04918ad3d3a584a65a940ab2819c3613
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -8349417768717226080
-    second: Tex_GameIconCoin_0
+      213: -2801025338069746810
+    second: Tex_DoodleSquiggle_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -115,13 +115,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Tex_GameIconCoin_0
+      name: Tex_DoodleSquiggle_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 128
-        height: 128
+        width: 512
+        height: 48
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 0af6646c6c8e02c80800000000000000
-      internalID: -8349417768717226080
+      spriteID: 68bfb75ab42c029d0800000000000000
+      internalID: -2801025338069746810
       vertices: []
       indices: 
       edges: []

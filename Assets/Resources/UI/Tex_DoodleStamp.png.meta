@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 641c2ca06b41649b19c83306e551453d
+guid: 3dfd858357cdf42718abedb99a8df9a2
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -4015857730296923913
-    second: Tex_GameCardFrame_0
+      213: 2190955300110348897
+    second: Tex_DoodleStamp_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -52,7 +52,7 @@ TextureImporter:
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
   spritePixelsToUnits: 100
-  spriteBorder: {x: 60, y: 60, z: 60, w: 60}
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
   alphaIsTransparency: 1
@@ -115,13 +115,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Tex_GameCardFrame_0
+      name: Tex_DoodleStamp_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 800
-        height: 380
+        width: 360
+        height: 160
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 7f83525dbaec448c0800000000000000
-      internalID: -4015857730296923913
+      spriteID: 16236ddbc36d76e10800000000000000
+      internalID: 2190955300110348897
       vertices: []
       indices: 
       edges: []

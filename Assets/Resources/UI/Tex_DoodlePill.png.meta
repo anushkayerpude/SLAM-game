@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 7cf60b488e0e94e46aa45246f8b73b29
+guid: 9e4dee22b6b4b4b2dae2b49c0f904c26
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -405236060229440338
-    second: Tex_GameVictoryBanner_0
+      213: 7830995771108078354
+    second: Tex_DoodlePill_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -52,7 +52,7 @@ TextureImporter:
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
   spritePixelsToUnits: 100
-  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteBorder: {x: 56, y: 44, z: 56, w: 44}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
   alphaIsTransparency: 1
@@ -115,13 +115,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Tex_GameVictoryBanner_0
+      name: Tex_DoodlePill_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 640
-        height: 180
+        width: 256
+        height: 128
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: eac68d343ff406af0800000000000000
-      internalID: -405236060229440338
+      spriteID: 213bb76d9294dac60800000000000000
+      internalID: 7830995771108078354
       vertices: []
       indices: 
       edges: []
