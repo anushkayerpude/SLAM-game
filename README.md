@@ -19,10 +19,6 @@
 
 > *"Five apocalyptic dirty bombs are armed across Gotham City's blackened shipping docks. Linked to a global detonation grid, they will trigger a planetary chain reaction in 10 minutes. The electrical grid has been annihilated. Total blackout. The bomb sites are guarded by floating spectral ghosts whose touch kills instantly. Stand guard over Gotham."*
 
-<p align="center">
-  <img src="docs/animated_storyline_intro.png" width="90%" alt="Batman Gotham City — Animated Storyline Intro" />
-</p>
-
 You play as **The Batman**, descending into pitch-black, rain-slicked Gotham City. With zero natural visibility, you must deploy the acoustic **360° Echo Pulse Sonar Suit** to map the urban environment, stalk through the shadows, evade the lethal phantoms, defuse all **5 dirty bombs**, and escape into the emerald skybeam to save the world.
 
 ---
