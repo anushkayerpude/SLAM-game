@@ -38,6 +38,7 @@ namespace NightWarden.Audio
                 return;
             }
             Instance = this;
+            Application.runInBackground = true;
 
             _audioSource = GetComponent<AudioSource>();
             _audioSource.playOnAwake = false;

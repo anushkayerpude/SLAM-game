@@ -35,19 +35,19 @@ namespace NightWarden.UI
         [SerializeField] private Text gameOverReasonText;
         [SerializeField] private Text victoryStatsText;
 
-        // --- NUDE MAGENTA THEME COLOR PALETTE ---
-        private static readonly Color ColNudeMagenta = new Color(0.867f, 0.627f, 0.722f, 1f);       // #DDA0B8 Warm Nude Magenta
-        private static readonly Color ColNudeGlow = new Color(0.950f, 0.700f, 0.810f, 1f);          // #F2B3CF Glowing Rose Blush
-        private static readonly Color ColBlushCream = new Color(1.000f, 0.945f, 0.965f, 1f);        // #FFF1F6 Soft Cream Blush
-        private static readonly Color ColMutedRose = new Color(0.660f, 0.400f, 0.500f, 1f);         // #A86680 Muted Mauve
-        private static readonly Color ColDeepPlum = new Color(0.088f, 0.038f, 0.075f, 0.96f);       // #170A13 Velvet Burgundy Card Fill
-        private static readonly Color ColCardBorder = new Color(0.910f, 0.620f, 0.730f, 0.88f);     // Rose-Gold Sketchy Border
-        private static readonly Color ColCapsuleBg = new Color(0.145f, 0.065f, 0.120f, 0.90f);      // Capsule Stat Fill
-        private static readonly Color ColCapsuleBorder = new Color(0.850f, 0.520f, 0.660f, 0.65f);  // Capsule Sketchy Border
-        private static readonly Color ColBtnPlay = new Color(0.800f, 0.365f, 0.520f, 1f);           // #CC5D85 Nude-Magenta Button Fill
-        private static readonly Color ColBtnPlayHover = new Color(0.920f, 0.480f, 0.640f, 1f);      // Hover Highlight
-        private static readonly Color ColBtnQuit = new Color(0.165f, 0.070f, 0.138f, 0.92f);        // Frosted Plum Quit Button
-        private static readonly Color ColBtnQuitHover = new Color(0.280f, 0.130f, 0.240f, 0.95f);
+        // --- NUDE MAGENTA THEME COLOR PALETTE (Gotham Noir Atmospheric Alignment) ---
+        private static readonly Color ColNudeMagenta = new Color(0.720f, 0.450f, 0.540f, 1f);       // #B8738A Muted Nude Magenta (matches rain gradient)
+        private static readonly Color ColNudeGlow = new Color(0.840f, 0.600f, 0.700f, 1f);          // #D699B3 Soft Warm Blush Nude Glow
+        private static readonly Color ColBlushCream = new Color(0.960f, 0.910f, 0.930f, 1f);        // #F5E8ED Delicate Cream Blush
+        private static readonly Color ColMutedRose = new Color(0.580f, 0.340f, 0.440f, 1f);         // #945770 Earthy Mauve-Rose
+        private static readonly Color ColDeepPlum = new Color(0.070f, 0.038f, 0.062f, 0.97f);       // #120A10 Deepest Velvet Carbon-Plum Noir
+        private static readonly Color ColCardBorder = new Color(0.720f, 0.450f, 0.540f, 0.85f);     // Sketchy Nude-Magenta Border
+        private static readonly Color ColCapsuleBg = new Color(0.100f, 0.050f, 0.090f, 0.92f);      // Dark Noir Capsule Fill
+        private static readonly Color ColCapsuleBorder = new Color(0.600f, 0.350f, 0.460f, 0.65f);  // Capsule Sketchy Border
+        private static readonly Color ColBtnPlay = new Color(0.550f, 0.260f, 0.370f, 1f);           // #8C425E Rich Muted Nude-Magenta Button Fill
+        private static readonly Color ColBtnPlayHover = new Color(0.660f, 0.330f, 0.460f, 1f);      // #A85475 Warm Nude Glow Hover
+        private static readonly Color ColBtnQuit = new Color(0.120f, 0.060f, 0.100f, 0.92f);        // Frosted Noir Plum Quit Button
+        private static readonly Color ColBtnQuitHover = new Color(0.200f, 0.100f, 0.160f, 0.95f);
 
         // --- Doodle UI Sprites Cached ---
         private static Sprite _sprDoodleCard;
@@ -115,8 +115,8 @@ namespace NightWarden.UI
                     // Pulse status dot
                     if (_victoryStatusDotText != null)
                     {
-                        float pulse = (Mathf.Sin(Time.unscaledTime * 5f) + 1f) * 0.5f;
-                        _victoryStatusDotText.color = Color.Lerp(new Color(1f, 0.25f, 0.45f, 1f), ColNudeGlow, pulse);
+                        float pulse = (Mathf.Sin(Time.unscaledTime * 4f) + 1f) * 0.5f;
+                        _victoryStatusDotText.color = Color.Lerp(new Color(0.72f, 0.35f, 0.46f, 1f), ColNudeGlow, pulse);
                     }
 
                     if (WardenInput.GetConfirmDown() || Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return))
@@ -387,10 +387,10 @@ namespace NightWarden.UI
 
         private GameObject BuildVictoryPanel(Transform parent, Font font)
         {
-            // Dark vignette overlay with subtle wine tint
-            GameObject overlay = CreateOverlay(parent, "Panel_Victory", new Color(0.045f, 0.015f, 0.035f, 0.88f));
+            // Dark vignette overlay with subtle nocturnal plum tint
+            GameObject overlay = CreateOverlay(parent, "Panel_Victory", new Color(0.035f, 0.015f, 0.028f, 0.90f));
 
-            // Main doodly card: deep velvet plum with hand-drawn wobbly double sketchy border
+            // Main doodly card: deep velvet carbon-plum with hand-drawn wobbly double sketchy border
             Vector2 cardSize = new Vector2(840f, 600f);
             GameObject card = CreateCard(overlay.transform, "VictoryCard_Doodle", cardSize,
                 ColDeepPlum, ColCardBorder, _sprDoodleCard, _sprDoodleBorder);
@@ -399,12 +399,12 @@ namespace NightWarden.UI
             // Top Status Pill (Left: Live Link)
             CreatePillBadge(card.transform, "● LIVE UPLINK // GOTHAM NET", font, 12,
                 new Vector2(-235f, 258f), new Vector2(250f, 32f),
-                new Color(0.22f, 0.08f, 0.16f, 0.90f), ColCapsuleBorder, ColNudeGlow, out _victoryStatusDotText);
+                new Color(0.14f, 0.07f, 0.12f, 0.92f), ColCapsuleBorder, ColNudeGlow, out _victoryStatusDotText);
 
             // Top Status Pill (Right: Protocol ID)
             CreatePillBadge(card.transform, "TACTICAL PROTOCOL v4.9", font, 12,
                 new Vector2(235f, 258f), new Vector2(240f, 32f),
-                new Color(0.22f, 0.08f, 0.16f, 0.90f), ColCapsuleBorder, ColMutedRose, out _);
+                new Color(0.14f, 0.07f, 0.12f, 0.92f), ColCapsuleBorder, ColMutedRose, out _);
 
             // Center Hand-Drawn Doodle Bat Emblem
             if (_sprDoodleBatEmblem != null)
@@ -412,26 +412,26 @@ namespace NightWarden.UI
                 CreateImage(card.transform, "BatEmblem_Doodle", _sprDoodleBatEmblem, ColNudeGlow, new Vector2(0f, 206f), new Vector2(100f, 50f));
             }
 
-            // Stamped Hand-Drawn Doodle Seal (Angled -7.5°)
+            // Stamped Hand-Drawn Doodle Seal (Angled -8.0° in top-right docket corner)
             if (_sprDoodleStamp != null)
             {
                 var stampObj = CreateImage(card.transform, "Stamp_Doodle", _sprDoodleStamp,
-                    new Color(0.96f, 0.60f, 0.74f, 0.85f), new Vector2(285f, 142f), new Vector2(185f, 82f));
-                stampObj.transform.localRotation = Quaternion.Euler(0f, 0f, -7.5f);
+                    new Color(0.72f, 0.42f, 0.54f, 0.82f), new Vector2(305f, 172f), new Vector2(175f, 78f));
+                stampObj.transform.localRotation = Quaternion.Euler(0f, 0f, -8f);
             }
 
             // Main Title
             var titleText = CreateLabel(card.transform, "GOTHAM PROTECTED", font, 46, FontStyle.Bold,
                 ColBlushCream, new Vector2(0f, 150f), new Vector2(680f, 54f));
             var titleShadow = titleText.gameObject.AddComponent<Shadow>();
-            titleShadow.effectColor = new Color(0.25f, 0.05f, 0.15f, 0.9f);
+            titleShadow.effectColor = new Color(0.10f, 0.02f, 0.06f, 0.95f);
             titleShadow.effectDistance = new Vector2(2.5f, -2.5f);
 
             // Hand-Drawn Double Squiggle Underline under title
             if (_sprDoodleSquiggle != null)
             {
                 CreateImage(card.transform, "Squiggle_Underline", _sprDoodleSquiggle,
-                    new Color(0.92f, 0.58f, 0.72f, 0.85f), new Vector2(0f, 124f), new Vector2(460f, 22f));
+                    new Color(0.72f, 0.45f, 0.54f, 0.80f), new Vector2(0f, 124f), new Vector2(460f, 22f));
             }
 
             // Subtitle
@@ -439,7 +439,7 @@ namespace NightWarden.UI
                 ColNudeGlow, new Vector2(0f, 102f), new Vector2(640f, 24f));
 
             // Horizontal decorative divider
-            CreateBar(card.transform, new Vector2(0f, 86f), new Vector2(740f, 1.5f), new Color(0.85f, 0.50f, 0.65f, 0.40f));
+            CreateBar(card.transform, new Vector2(0f, 86f), new Vector2(740f, 1.5f), new Color(0.65f, 0.36f, 0.48f, 0.40f));
 
             // --- 3 TELEMETRY CAPSULES (Hand-Drawn Doodle Cards) ---
             Vector2 capSize = new Vector2(235f, 126f);
@@ -456,7 +456,7 @@ namespace NightWarden.UI
             // Capsule 3: Vigilante Rating
             CreateTelemetryCapsule(card.transform, "Cap_Rating", new Vector2(255f, capY), capSize,
                 "VIGILANTE RATING", font, "S - RANK", "PHANTOM KNIGHT", out _victoryRankText, out _victoryRankSubText);
-            _victoryRankText.color = new Color(1.0f, 0.88f, 0.48f, 1f); // Celebratory gold-rose accent
+            _victoryRankText.color = new Color(0.96f, 0.82f, 0.68f, 1f); // Elegant warm champagne-rose S-Rank accent
 
             // --- CLEARANCE PROGRESS TALLY BAR (Hand-Drawn Doodle Style) ---
             CreateClearanceTally(card.transform, font, new Vector2(0f, -74f), new Vector2(746f, 16f));
@@ -464,7 +464,7 @@ namespace NightWarden.UI
             // --- ACTION BUTTONS (Smooth Doodle Pill Buttons in Nude Magenta) ---
             CreateActionPillButton(card.transform, "Btn_PlayAgain", "↺  RE-DEPLOY", font,
                 new Vector2(-140f, -165f), new Vector2(250f, 58f),
-                ColBtnPlay, ColBtnPlayHover, Color.white, OnRetryClicked);
+                ColBtnPlay, ColBtnPlayHover, ColBlushCream, OnRetryClicked);
 
             CreateActionPillButton(card.transform, "Btn_QuitVictory", "✕  STAND DOWN", font,
                 new Vector2(140f, -165f), new Vector2(220f, 58f),
@@ -472,7 +472,7 @@ namespace NightWarden.UI
 
             // Replay Hotkey Hint
             CreateLabel(card.transform, "Press [ENTER] or [SPACE] to immediately re-deploy into Gotham", font, 14, FontStyle.Italic,
-                new Color(0.85f, 0.65f, 0.75f, 0.85f), new Vector2(0f, -225f), new Vector2(680f, 24f));
+                new Color(0.72f, 0.50f, 0.60f, 0.85f), new Vector2(0f, -225f), new Vector2(680f, 24f));
 
             return overlay;
         }
@@ -698,7 +698,7 @@ namespace NightWarden.UI
 
             // Subtitle label under progress bar
             CreateLabel(parent, "~ GOTHAM SECTOR LIBERATION: 100% // ZERO CASUALTIES ~", font, 12, FontStyle.Bold,
-                new Color(0.85f, 0.60f, 0.72f, 0.85f), pos + new Vector2(0f, -24f), new Vector2(740f, 22f));
+                new Color(0.72f, 0.48f, 0.58f, 0.85f), pos + new Vector2(0f, -24f), new Vector2(740f, 22f));
         }
 
         private void CreateActionPillButton(Transform parent, string name, string label, Font font, Vector2 pos, Vector2 size,
