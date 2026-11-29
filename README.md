@@ -1,86 +1,167 @@
-# Night Warden: Echo Protocol 🦇📡
+# 🦇 NIGHT WARDEN: GOTHAM CITY // ECHO PROTOCOL 📡
+
+```text
+  ███╗   ██╗██╗ ██████╗ ██╗  ██╗████████╗    ██╗    ██╗ █████╗ ██████╗ ██████╗ ███████╗███╗   ██╗
+  ████╗  ██║██║██╔════╝ ██║  ██║╚══██╔══╝    ██║    ██║██╔══██╗██╔══██╗██╔══██╗██╔════╝████╗  ██║
+  ██╔██╗ ██║██║██║  ███╗███████║   ██║       ██║ █╗ ██║███████║██████╔╝██║  ██║█████╗  ██╔██╗ ██║
+  ██║╚██╗██║██║██║   ██║██╔══██║   ██║       ██║███╗██║██╔══██║██╔══██╗██║  ██║██╔══╝  ██║╚██╗██║
+  ██║ ╚████║██║╚██████╔╝██║  ██║   ██║       ╚███╔███╔╝██║  ██║██║  ██║██████╔╝███████╗██║ ╚████║
+  ╚═╝  ╚═══╝╚═╝ ╚═════╝ ╚═╝  ╚═╝   ╚═╝        ╚══╝╚══╝ ╚═╝  ╚═╝╚═╝  ╚═╝╚═════╝ ╚══════╝╚═╝  ╚═══╝
+                     ── G O T H A M   C I T Y   //   E C H O   P R O T O C O L ──
+```
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Unity-6000.6.11f1%20LTS-black?style=for-the-badge&logo=unity" />
-  <img src="https://img.shields.io/badge/Render%20Pipeline-URP-blue?style=for-the-badge" />
-  <img src="https://img.shields.io/badge/Language-100%25%20C%23-239120?style=for-the-badge&logo=csharp" />
-  <img src="https://img.shields.io/badge/Platform-macOS%20(Apple%20Silicon)%20%7C%20Windows-lightgrey?style=for-the-badge" />
-  <img src="https://img.shields.io/badge/Theme-Nude%20Magenta%20Noir-d85583?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/LOCATION-GOTHAM%20CITY-1a0a14?style=for-the-badge&logo=batman&logoColor=b8738a" />
+  <img src="https://img.shields.io/badge/GENRE-STEALTH%20SLAM%20THRILLER-7a3a52?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/ENGINE-UNITY%206%20LTS-black?style=for-the-badge&logo=unity" />
+  <img src="https://img.shields.io/badge/RENDERER-URP%20ENHANCED-blue?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/DIFFICULTY-TACTICAL%20BRUTAL-944964?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/SOUNDTRACK-NIRVANA%20CELLO%20NOIR-54_BPM-black?style=for-the-badge" />
 </p>
 
-> **A 3rd-person stealth vigilante thriller demonstrating Simultaneous Localization and Mapping (SLAM).**  
-> Shrouded in total Gotham darkness, you must navigate using 360° acoustic LiDAR sweeps, evade spectral ghosts guarding active bombs, and extract into the shadows.
+```ini
+[ OPERATIONAL DOSSIER // GOTHAM SECTOR ZERO ]
+========================================================================================
+OPERATOR     : THE NIGHT WARDEN (ACOUSTIC VIGILANTE)
+LOCATION     : GOTHAM CITY — LOWER DOCKS INDUSTRIAL DISTRICT
+STATUS       : LEVEL 5 COMPLETE ELECTRICAL BLACKOUT // VISIBILITY ZERO
+THREAT INDEX : CRITICAL — SPECTRAL BOMB-HAUNTING PHANTOMS PATROLLING ORBITS
+OBJECTIVE    : EMIT 360° SLAM PULSES ➔ MAP SECTOR ➔ DEFUSE 3 CHARGES ➔ EXTRACT
+AUDIO FEED   : NIRVANA — "SOMETHING IN THE WAY" (DARK OMINOUS CELLO & DROP-TUNED ACOUSTIC)
+RAIN SYSTEM  : ACIDIC NUDE-MAGENTA NOIR PRECIPITATION WITH CAMERA & GROUND PARTICLES
+VICTORY DECK : HAND-DRAWN DOODLE DOSSIER // GOTHAM P.D. S-RANK ARCHIVAL VERIFICATION
+========================================================================================
+```
 
 ---
 
-## 🎮 Game Highlights
+## 🎮 GAMEPLAY ARSENAL & CORE MECHANICS
 
-| Feature | Description |
-| :--- | :--- |
-| 🦇 **Tactical SLAM Echolocation** | Pitch-black industrial district mapped in real-time via 1,500-ray spherical acoustic pulses into a persistent GPU 3D point cloud and 2D radar. |
-| 👻 **Spectral Bomb-Haunting Ghosts** | Eerie floating ghosts with ectoplasmic trails and hollow eyes guard active bombs, stalking intruders who dare attempt defusal. |
-| 🌧️ **Nudish-Magenta Rain & Splashes** | Cinematic atmospheric downpour with camera-tracking rain streaks and localized ground splash particles. |
-| 🎸 **Nirvana Instrumental Soundtrack** | Pure acoustic fingerstyle guitar, warm electric bass, and felt piano rendition of *"Something In The Way"*. |
-| 📜 **Doodly Nude-Magenta Victory HUD** | Hand-drawn comic sketchbook aesthetic with wobbly double-inked borders, bat emblem doodle, and Gotham P.D. clearance stamp. |
+### 🦇 1. 360° Acoustic SLAM Echolocation (LiDAR)
+In total darkness, light is dead. You navigate exclusively via high-frequency sonic echolocation:
+- **Fibonacci Sphere Raycasting**: Fires **1,500 simultaneous acoustic rays** uniformly mapped without polar pinch.
+- **GPU Point Cloud Rendering**: Renders a persistent **200,000-point buffer** color-coded by tactical significance:
+  - 🟦 **Cyan / Neon Blue** — Architectural edges, climbable obstacles, and safe perches.
+  - 🟨 **Amber Yellow** — Explosive dirty bomb nodes and interactive terminals.
+  - 🟥 **Crimson Red** — Hostile patrol guards and tracking cones.
+- **Real-Time MiniMap Radar**: Projects a 2D horizontal slice directly onto your tactical HUD.
+
+### 👻 2. Spectral Bomb-Haunting Phantoms (Dynamic AI Threat)
+Every active bomb site in Gotham City is guarded by a floating, spectral entity:
+- **Haunting Patrol**: Ghosts maintain a relentless 5–7m patrol perimeter around un-defused bombs.
+- **High-Alert Stalking**: Approaching within 11m or beginning a defuse sequence triggers an immediate stalking pursuit at 3.3 m/s.
+- **High-Stakes Defeat Penalty**: If a ghost catches you without smoke pellets, **you are instantly defeated and banished back to the district starting spawn point!**
+- **EMP Banishment**: Completing a 2.2-second defusal detonates an electromagnetic shockwave that stuns and banishes nearby phantoms for 8 seconds.
+
+### 🌧️ 3. Nude-Magenta Rain Noir Atmosphere
+- **Cinematic Precipitation**: Camera-tracking downpour tinted in a moody, atmospheric nude-magenta hue (`#B8738A` $\leftrightarrow$ `#8C425E`).
+- **Ground Splash Physics**: Localized splash rings bound dynamically to the player's footing as you stalk through Gotham's wet asphalt puddles.
+
+### 🎸 4. Ominous Nirvana Soundtrack (*"Something In The Way"*)
+- Modeled directly on the dark, heavy, brooding score of *The Batman* (2022).
+- **54 BPM Slow Tempo**: Heavy drop-tuned acoustic guitar downstrokes backed by deep 46 Hz / 36 Hz sub-bass resonance.
+- **Sawing Bowed Cello**: Ominous drones with rich sawtooth rosin harmonics performing the iconic mournful Cobain melody line ($C\#_4 \to B_3 \to A_3 \to G\#_3 \to F\#_3$).
+- **Dynamic Tension Scaling**: Music dynamically swells as guards enter search or pursuit states without altering the true 1.0x pitch.
+
+### 📜 5. Doodly S-Rank Victory Deck
+- **Hand-Drawn Sketchbook Aesthetic**: Muted nude-magenta double-stroke wobbly borders, Bat emblem doodle, and Gotham P.D. verified seal (`CASE CLOSED: S-RANK`).
+- **Tactical Telemetry**: Real-time readouts for bombs defused, infiltration duration, vigilante combat rating, and district liberation progress.
+- **Instant Re-Deploy**: Hit <kbd>Space</kbd> or <kbd>Enter</kbd> to immediately reboot and dive back into Gotham.
 
 ---
 
-## 🕹️ Controls
+## 🕹️ TACTICAL CONTROLS MATRIX
 
-| Key | Action | Details |
+| Key | Combat Action | Tactical Effect & Mechanic |
 | :---: | :--- | :--- |
-| <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> | **Movement** | Smooth third-person movement with smart auto-follow camera. |
-| <kbd>Q</kbd> | **Echo Pulse (SLAM)** | 360° LiDAR sweep mapping architecture, threats, and bombs. |
-| <kbd>E</kbd> *(Hold)* | **Defuse Bomb** | Hold for 2.2s within range. Defusing triggers an EMP blast that stuns nearby ghosts! |
-| <kbd>C</kbd> / <kbd>Ctrl</kbd> | **Crouch** | Reduces footsteps noise and cuts ghost detection buildup by **55%**. |
-| <kbd>Shift</kbd> | **Sprint** | Tactical dash (6.4 m/s) to outrun pursuing ghosts. |
-| <kbd>F</kbd> | **Silent Takedown** | Stealth elimination when sneaking directly behind unaware guards. |
-| <kbd>Tab</kbd> / <kbd>M</kbd> | **MiniMap Radar** | Real-time top-down 2D SLAM slice projected from 3D voxel data. |
-| <kbd>R</kbd> | **Respawn** | Emergency return to starting district spawn point. |
-| <kbd>Space</kbd> / <kbd>Enter</kbd> | **Re-Deploy** | Quick restart on Victory or Game Over screens. |
-| <kbd>Esc</kbd> | **Pause** | Tactical pause menu. |
+| <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> | **Locomotion** | Third-person omnidirectional navigation with smart orbital camera. |
+| <kbd>Q</kbd> | **Echo Pulse (SLAM)** | Trigger 360° LiDAR sweep. Costs 15% battery; reveals surroundings for 6s. |
+| <kbd>E</kbd> *(Hold 2.2s)* | **Defuse Bomb** | Neutralize bomb site. Triggers an EMP blast that knocks back and stuns ghosts! |
+| <kbd>C</kbd> / <kbd>Ctrl</kbd> | **Crouch / Prowl** | Cuts footstep decibels to 0.15; **reduces enemy detection build-up by 55%**. |
+| <kbd>Shift</kbd> | **Tactical Dash** | Sprint at 6.4 m/s. Generates noise pings on enemy radar. |
+| <kbd>F</kbd> | **Silent Takedown** | Execute instant stealth takedown when positioned directly behind an unaware guard. |
+| <kbd>Tab</kbd> / <kbd>M</kbd> | **MiniMap Radar** | Toggle top-down 2D SLAM slice projected from 3D voxel occupancy map. |
+| <kbd>R</kbd> | **Tactical Respawn** | Instant manual reboot to the starting district spawn coordinates `(0, 1, -38)`. |
+| <kbd>Space</kbd> / <kbd>Enter</kbd> | **Re-Deploy** | Instant one-key mission restart on Victory or Game Over screens. |
+| <kbd>Esc</kbd> | **Tactical Pause** | Pause simulation, tweak volume, or review operational dossier. |
 
 ---
 
-## 🎯 Mission Objectives
+## 🎯 MISSION WORKFLOW // PROTOCOL ZERO
 
+```text
+  [PHASE 01]                 [PHASE 02]                 [PHASE 03]                 [PHASE 04]
+┌──────────────┐           ┌──────────────┐           ┌──────────────┐           ┌──────────────┐
+│  INFILTRATE  │   ───▶    │  ACOUSTIC    │   ───▶    │  DEFUSE &    │   ───▶    │  EXTRACTION  │
+│ GOTHAM CITY  │           │  SLAM SWEEP  │           │  EMP GHOSTS  │           │   SKYBEAM    │
+└──────────────┘           └──────────────┘           └──────────────┘           └──────────────┘
+ Pitch-black docks          Press [Q] for LiDAR        Hold [E] 2.2s; bait        Sprint to green
+ Total blackout             Map un-defused bombs       orbiting phantoms          beacon for S-Rank
 ```
-[1] INFILTRATE DISTRICT ──▶ [2] EVADE BOMB GHOSTS ──▶ [3] EXTRACT TO SKYBEAM
-  (Pitch-Black Gotham)       (Defuse 3 Active Sites)      (Green Beacon / S-Rank)
+
+1. **Drop into Sector Zero**: You spawn in total darkness on the rain-slicked docks of Gotham City.
+2. **Ping the Environment**: Fire your acoustic pulse (<kbd>Q</kbd>) to paint geometry into persistent 3D point cloud memory and reveal yellow bomb markers.
+3. **Neutralize Under Fire**: Infiltrate each bomb site while dodging the orbiting phantom ghost. Use crouching (<kbd>C</kbd>) to minimize footstep noise.
+4. **Survive or Reset**: If caught, you are defeated and cast back to the starting point. Neutralizing all 3 bombs detonates EMP waves across the sector.
+5. **Extract**: Follow the towering emerald skybeam to the extraction pad to lock in your **S-Rank Vigilante Clearance**.
+
+---
+
+## 🔬 UNDER THE HOOD: ROBOTICS & SLAM ENGINE
+
+```text
+ ┌────────────────────────────────────────────────────────────────────────┐
+ │                      NIGHT WARDEN SLAM ARCHITECTURE                    │
+ ├────────────────────────────────────────────────────────────────────────┤
+ │  [Fibonacci Raycaster] ──▶ 1,500 Spherical Rays (Zero Polar Distortion) │
+ │           │                                                            │
+ │           ▼                                                            │
+ │  [Hit Registration]   ──▶ Semantic Surface Classifier (Wall/Bomb/Enemy)│
+ │           │                                                            │
+ │           ▼                                                            │
+ │  [GPU Point Cloud]    ──▶ 200,000 Ring-Buffer Float Array Shader       │
+ │           │                                                            │
+ │           ▼                                                            │
+ │  [3D Voxel Grid]      ──▶ 3D-DDA Raymarcher (Log-Odds Free vs Occupied)│
+ │           │                                                            │
+ │           ▼                                                            │
+ │  [Inverse-Square SFX] ──▶ Quadratic Sound Propagation to NavMesh AI    │
+ └────────────────────────────────────────────────────────────────────────┘
 ```
 
-1. **Map the Sector**: Pulse with <kbd>Q</kbd> to reveal crates, alleyways, and the 3 un-defused bomb locations tagged on your HUD.
-2. **Defuse Under Pressure**: Each bomb is actively haunted by a spectral ghost. Sneak past its orbit, bait it away, or deploy smoke pellets to secure the 2.2-second defusal window.
-   > ⚠️ *If a ghost catches you without smoke pellets, you are defeated and banished back to the starting point!*
-3. **Extraction**: Once all 3 bombs are neutralized, follow the glowing green beacon and celebration sky beam to clear the mission.
+- **`EchoPulse.cs`**: Mathematical Fibonacci spiral ray distributor delivering uniform spherical point clouds with zero distortion at the poles.
+- **`PointCloudBuffer.cs`**: High-throughput circular ring buffer streaming hundreds of thousands of spatial vertices into GPU memory.
+- **`VoxelMap.cs`**: 3D Digital Differential Analyzer (3D-DDA) rasterizing continuous raycasts into discrete 0.5m occupancy voxels.
+- **`NoiseSystem.cs`**: Quadratic decibel attenuation model calculating acoustic radius alerts for NavMesh-driven hostile patrol agents.
 
 ---
 
-## 🔬 SLAM Robotics Architecture
+## ⚡ LAUNCH PROTOCOL // GETTING STARTED
 
-Under the hood, Night Warden implements core robotics and perception algorithms directly in native C#:
+### Prerequisites
+- **Unity 6 LTS** (`6000.6.11f1` or newer) with Universal Render Pipeline (URP).
+- **Git** with Git LFS installed (`git lfs install`).
+- **macOS (Apple Silicon M-Series)** or **Windows 10/11** with DX12/Vulkan GPU.
 
-- **Fibonacci Sphere Raycasting (`EchoPulse.cs`)**: Uniform 1,500-ray spherical distribution with zero polar distortion.
-- **GPU Point Cloud Ring Buffer (`PointCloudBuffer.cs`)**: High-throughput 200,000-point buffer with semantic color classification (cyan ledges, red hostiles, yellow bombs, slate architecture).
-- **3D-DDA Voxel Occupancy Grid (`VoxelMap.cs`)**: Volumetric discretization tracking `Free` vs `Occupied` space with raymarching log-odds updates.
-- **Acoustic Noise Propagation (`NoiseSystem.cs`)**: Dynamic quadratic inverse-square sound falloff alerting NavMesh AI agents.
+### Deployment Steps
+```bash
+# 1. Clone repository with Git LFS assets
+git clone https://github.com/anushkayerpude/SLAM-game.git
 
----
+# 2. Enter workspace
+cd SLAM-game
 
-## 🚀 Quickstart
+# 3. Open in Unity Hub
+# Select Unity 6000.6.11f1 LTS -> Add Project -> SLAM-game
 
-1. **Clone the Repository**:
-   ```bash
-   git clone https://github.com/anushkayerpude/SLAM-game.git
-   ```
-2. **Open in Unity Hub**:
-   - Add project from disk: `SLAM-game`
-   - Select **Unity 6 LTS (6000.6.11f1)** or newer (Universal Render Pipeline).
-3. **Play**:
-   - Open `Assets/Scenes/NightWardenLevel.unity` and click **Play** (▶️).
+# 4. Launch Scene
+# Navigate to: Assets/Scenes/NightWardenLevel.unity
+# Press Play (Cmd+P / Ctrl+P) to deploy into Gotham City!
+```
 
 ---
 
 <p align="center">
-  <sub>Built with Unity 6 & Universal Render Pipeline • Gotham Vigilante SLAM Experience</sub>
+  <sub>BATMAN & GOTHAM CITY VIBE • BUILT WITH UNITY 6 & URP • PURE C# SLAM ROBOTICS</sub><br/>
+  <b>🦇 STAND GUARD OVER GOTHAM // ECHO PROTOCOL OPERATIONAL 📡</b>
 </p>
