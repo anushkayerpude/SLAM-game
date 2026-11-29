@@ -104,7 +104,7 @@ To deactivate the planetary detonation grid, Batman must infiltrate and neutrali
 
 ---
 
-## 🏆 CLEARANCE & VICTORY
+## 🏆 VICTORY
 
 Neutralizing all **5 bombs** unlocks the **Emerald Extraction Skybeam** at the far north end of the district. Entering the skybeam secures the sector and generates your **Vigilante Telemetry Clearance**:
 
