@@ -62,7 +62,18 @@ namespace NightWarden.Player
 
             if (GameManager.Instance != null && GameManager.Instance.CurrentState != GameState.Playing)
             {
-                if (GameManager.Instance.CurrentState == GameState.Victory)
+                if (GameManager.Instance.CurrentState == GameState.StoryIntro)
+                {
+                    // Gentle cinematic orbit showcasing Batman in the dark rain during the storyline briefing
+                    _yaw += Time.deltaTime * 5f;
+                    _pitch = Mathf.Lerp(_pitch, 12f, Time.deltaTime * 2f);
+                    Quaternion sRot = Quaternion.Euler(_pitch, _yaw, 0f);
+                    Vector3 sFocus = target.position + targetOffset;
+                    Vector3 sPos = sFocus - (sRot * Vector3.forward * Mathf.Max(defaultDistance, 4.2f));
+                    transform.rotation = sRot;
+                    transform.position = sPos;
+                }
+                else if (GameManager.Instance.CurrentState == GameState.Victory)
                 {
                     // Slow cinematic victory orbit around the vigilante while cursor stays free for buttons
                     _yaw += Time.deltaTime * 16f;

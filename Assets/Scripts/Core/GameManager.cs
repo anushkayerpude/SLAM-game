@@ -8,6 +8,7 @@ namespace NightWarden.Core
 {
     public enum GameState
     {
+        StoryIntro,
         Playing,
         Paused,
         GameOver,
@@ -34,7 +35,7 @@ namespace NightWarden.Core
         private int _smokePelletsRemaining = 3;
 
         [Header("State")]
-        [SerializeField] private GameState currentState = GameState.Playing;
+        [SerializeField] private GameState currentState = GameState.StoryIntro;
 
         private float _timeRemaining;
         private int _bombsDefusedCount = 0;
@@ -71,7 +72,7 @@ namespace NightWarden.Core
 
         private void Start()
         {
-            SetGameState(GameState.Playing);
+            SetGameState(GameState.StoryIntro);
         }
 
         private void Update()
@@ -123,6 +124,7 @@ namespace NightWarden.Core
         public void SetGameState(GameState newState)
         {
             currentState = newState;
+            Debug.Log($"[GAME_STATE_TRANSITION] State changed to: {newState}");
 
             switch (newState)
             {
@@ -130,6 +132,12 @@ namespace NightWarden.Core
                     Time.timeScale = 1f;
                     Cursor.lockState = CursorLockMode.Locked;
                     Cursor.visible = false;
+                    break;
+
+                case GameState.StoryIntro:
+                    Time.timeScale = 1f;
+                    Cursor.lockState = CursorLockMode.None;
+                    Cursor.visible = true;
                     break;
 
                 case GameState.Paused:

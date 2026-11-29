@@ -105,6 +105,11 @@ namespace NightWarden.UI
 
         private void Update()
         {
+            if (GameManager.Instance != null && GameManager.Instance.CurrentState == GameState.StoryIntro)
+            {
+                return;
+            }
+
             UpdateHUD();
 
             if (GameManager.Instance != null)
@@ -203,8 +208,28 @@ namespace NightWarden.UI
             }
         }
 
+        private void SetGameplayHUDVisible(bool visible)
+        {
+            if (batterySlider != null) batterySlider.gameObject.SetActive(visible);
+            if (bombTimerText != null) bombTimerText.gameObject.SetActive(visible);
+            if (bombCountText != null) bombCountText.gameObject.SetActive(visible);
+            if (promptText != null) promptText.gameObject.SetActive(visible);
+            if (noiseMeterSlider != null) noiseMeterSlider.gameObject.SetActive(visible);
+        }
+
         private void HandleGameStateChanged(GameState state)
         {
+            if (state == GameState.StoryIntro)
+            {
+                if (pausePanel != null) pausePanel.SetActive(false);
+                if (gameOverPanel != null) gameOverPanel.SetActive(false);
+                if (victoryPanel != null) victoryPanel.SetActive(false);
+                SetGameplayHUDVisible(false);
+                return;
+            }
+
+            SetGameplayHUDVisible(state == GameState.Playing);
+
             if (pausePanel != null) pausePanel.SetActive(state == GameState.Paused);
 
             if (gameOverPanel != null)
@@ -383,6 +408,12 @@ namespace NightWarden.UI
             victoryPanel.SetActive(false);
             gameOverPanel.SetActive(false);
             pausePanel.SetActive(false);
+
+            if (FindAnyObjectByType<StorylineIntroController>() == null)
+            {
+                var introObj = new GameObject("StorylineIntroController");
+                introObj.AddComponent<StorylineIntroController>();
+            }
         }
 
         private GameObject BuildVictoryPanel(Transform parent, Font font)
@@ -509,23 +540,27 @@ namespace NightWarden.UI
         private GameObject BuildPausePanel(Transform parent, Font font)
         {
             GameObject overlay = CreateOverlay(parent, "Panel_Pause", new Color(0.02f, 0.04f, 0.08f, 0.80f));
-            GameObject card = CreateCard(overlay.transform, "PauseCard", new Vector2(520f, 400f),
+            GameObject card = CreateCard(overlay.transform, "PauseCard", new Vector2(520f, 440f),
                 new Color(0.06f, 0.08f, 0.14f, 0.96f), new Color(0.35f, 0.72f, 0.95f, 0.85f),
                 _sprDoodleCard, _sprDoodleBorder);
 
-            CreateLabel(card.transform, "TACTICAL PAUSE", font, 42, FontStyle.Bold,
-                new Color(0.70f, 0.90f, 1f, 1f), new Vector2(0f, 130f), new Vector2(440f, 54f));
+            CreateLabel(card.transform, "TACTICAL PAUSE", font, 40, FontStyle.Bold,
+                new Color(0.70f, 0.90f, 1f, 1f), new Vector2(0f, 150f), new Vector2(440f, 50f));
 
             CreateActionPillButton(card.transform, "Btn_Resume", "RESUME", font,
-                new Vector2(0f, 40f), new Vector2(280f, 52f),
+                new Vector2(0f, 65f), new Vector2(280f, 48f),
                 new Color(0.18f, 0.55f, 0.78f, 1f), new Color(0.28f, 0.68f, 0.92f, 1f), Color.white, OnResumeClicked);
 
+            CreateActionPillButton(card.transform, "Btn_StorylineBriefing", "MISSION BRIEFING", font,
+                new Vector2(0f, 5f), new Vector2(280f, 48f),
+                new Color(0.55f, 0.22f, 0.38f, 1f), new Color(0.70f, 0.28f, 0.48f, 1f), Color.white, OnStorylineBriefingClicked);
+
             CreateActionPillButton(card.transform, "Btn_RestartPause", "RESTART MISSION", font,
-                new Vector2(0f, -28f), new Vector2(280f, 52f),
+                new Vector2(0f, -55f), new Vector2(280f, 48f),
                 new Color(0.16f, 0.45f, 0.34f, 1f), new Color(0.24f, 0.58f, 0.44f, 1f), Color.white, OnRetryClicked);
 
             CreateActionPillButton(card.transform, "Btn_QuitPause", "QUIT TO DESKTOP", font,
-                new Vector2(0f, -98f), new Vector2(280f, 52f),
+                new Vector2(0f, -115f), new Vector2(280f, 48f),
                 new Color(0.22f, 0.16f, 0.20f, 1f), new Color(0.34f, 0.24f, 0.30f, 1f), Color.white, OnQuitClicked);
 
             return overlay;
@@ -795,6 +830,12 @@ namespace NightWarden.UI
         public void OnResumeClicked()
         {
             GameManager.Instance?.SetGameState(GameState.Playing);
+        }
+
+        public void OnStorylineBriefingClicked()
+        {
+            if (pausePanel != null) pausePanel.SetActive(false);
+            GameManager.Instance?.SetGameState(GameState.StoryIntro);
         }
 
         public void OnRetryClicked()
