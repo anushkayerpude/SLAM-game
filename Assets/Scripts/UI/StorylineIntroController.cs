@@ -22,13 +22,14 @@ namespace NightWarden.UI
         public static StorylineIntroController Instance { get; private set; }
 
         // --- Signature Color Palette (Nude Magenta / Deep Gotham Plum) ---
+        // Strictly adheres to nude magenta, deep velvet plum, muted rose, and crisp blush cream.
+        // No yellow, gold, cyan, or blue tones.
         private static readonly Color ColDeepPlum = new Color(0.094f, 0.043f, 0.082f, 0.96f);
         private static readonly Color ColCardBorder = new Color(0.722f, 0.451f, 0.541f, 0.75f);
         private static readonly Color ColNudeGlow = new Color(0.960f, 0.720f, 0.810f, 1.0f);
         private static readonly Color ColMutedRose = new Color(0.720f, 0.450f, 0.540f, 1.0f);
         private static readonly Color ColBlushCream = new Color(0.980f, 0.940f, 0.960f, 1.0f);
-        private static readonly Color ColChampagneGold = new Color(0.980f, 0.820f, 0.510f, 1.0f);
-        private static readonly Color ColCyanAccent = new Color(0.000f, 0.898f, 1.000f, 1.0f);
+        private static readonly Color ColAccentRose = new Color(0.850f, 0.380f, 0.540f, 1.0f);
         private static readonly Color ColBtnPrimary = new Color(0.650f, 0.220f, 0.380f, 0.95f);
         private static readonly Color ColBtnPrimaryHover = new Color(0.820f, 0.320f, 0.500f, 1.0f);
 
@@ -186,40 +187,47 @@ namespace NightWarden.UI
         {
             _acts = new StoryAct[3];
 
+            // Act 1: Clear Mission Directive and Core Bomb Defusal Tasks
             _acts[0] = new StoryAct
             {
-                phaseBadge = "● PHASE 01 // GLOBAL EXTINCTION THREAT",
-                headline = "5 APOCALYPTIC DIRTY BOMBS LINKED TO GLOBAL DETONATION GRID",
-                body = "At 0200 hours, an apocalyptic syndicate breached Gotham City's industrial shipping docks.\n\n" +
-                       "Five weaponized dirty bombs have been deployed and synchronized to a planetary chain-reaction grid.\n\n" +
-                       "Detonation countdown: 10:00. If the charges detonate, the global shockwave will tear human civilization apart.",
-                intelTags = "💣 5 DIRTY CHARGES LIVE   •   ⏱ 10:00 DETONATION WINDOW   •   🌍 PLANETARY CHAIN REACTION"
+                phaseBadge = "● PHASE 01 // MISSION DIRECTIVE & OBJECTIVES",
+                headline = "PREVENT GLOBAL EXTINCTION — DEFUSE 5 DIRTY BOMBS",
+                body = "► TASK 1: Infiltrate Sector Docks — Syndicate dirty bombs are synchronized across Gotham.\n" +
+                       "► TASK 2: Neutralize All Cores — Locate each dirty bomb and Hold [E] for 1.4s to defuse.\n" +
+                       "► TASK 3: EMP Shockwave Pulse — Defusing a bomb unleashes an EMP blast that stuns ghosts.\n" +
+                       "► TASK 4: Reach Extraction — Evacuate via the North Skybeam before the 10:00 timer expires.",
+                intelTags = "🎯 OBJECTIVE: DEFUSE 5 BOMBS   •   ⏱ COUNTDOWN: 10:00   •   🌍 SAVE HUMANITY"
             };
 
+            // Act 2: Hazards, Ghost Mechanics, and Stealth Tasks
             _acts[1] = new StoryAct
             {
-                phaseBadge = "● PHASE 02 // SECTOR HAZARDS & ANOMALIES",
-                headline = "LEVEL 5 ELECTRICAL BLACKOUT • HAUNTED BY SPECTRAL GHOSTS",
-                body = "To blind all defenses, Gotham's power grid was completely annihilated. Visibility is zero.\n\n" +
-                       "Each bomb site is haunted by floating spectral phantoms orbiting through the shadows.\n\n" +
-                       "TACTICAL WARNING: The phantoms' touch is fatal. Passing within 2.2 meters of any ghost causes INSTANT DEATH. You will be cast back to spawn.",
-                intelTags = "🌑 TOTAL BLACKOUT (NO VISIBILITY)   •   👻 5 SPECTRAL GHOSTS   •   💀 2.2M INSTANT PASS-BY DEATH"
+                phaseBadge = "● PHASE 02 // SECTOR HAZARDS & SURVIVAL TASKS",
+                headline = "5 SPECTRAL PHANTOMS PATROL THE BOMB SITES",
+                body = "► TASK 1: Avoid Lethal Contact — Passing within 1.6m of any phantom causes instant death.\n" +
+                       "► TASK 2: Use Crouch Stealth [C] — Crouching shrinks ghost detection radius from 9.5m to 4.5m.\n" +
+                       "► TASK 3: Sprint to Evade [Shift] — Sprint through warehouse alleys to break phantom pursuit.\n" +
+                       "► TASK 4: Checkpoint Security — Defused bombs stay saved; you respawn at the nearest sector.",
+                intelTags = "👻 5 PATROLLING PHANTOMS   •   💀 1.6M LETHAL RADIUS   •   🛡 NEARBY SECTOR RESPAWNS"
             };
 
+            // Act 3: Gadgets, Controls, and Infiltration Protocol
             _acts[2] = new StoryAct
             {
-                phaseBadge = "● PHASE 03 // VIGILANTE INFILTRATION PROTOCOL",
-                headline = "THE BATMAN: 360° ACOUSTIC SONAR DEPLOYMENT",
-                body = "You are The Batman. In pitch-black darkness, sound is your only weapon.\n\n" +
-                       "Deploy your 360° Echo Pulse [Q] to paint the city architecture in acoustic point-clouds.\n\n" +
-                       "Stalk in shadows [C], sprint to escape pursuits [Shift], defuse all 5 charges [Hold E] to trigger EMP banishment waves, and enter the emerald skybeam to save humanity.\n\n" +
-                       "Stand guard over Gotham.",
-                intelTags = "📡 [Q] 360° ECHO PULSE   •   ⚡ [E] DEFUSE & EMP SHOCKWAVE   •   🏆 EXTRACTION SKYBEAM"
+                phaseBadge = "● PHASE 03 // BATMAN'S ARSENAL & CONTROLS",
+                headline = "ACOUSTIC ECHOLOCATION PROTOCOL ONLINE",
+                body = "► TASK 1: Sonar Vision [Q] — Ping 360° Echo Pulse to reveal hidden walls & bomb locations.\n" +
+                       "► TASK 2: Silent Prowl [C] — Sneak into bomb perimeters undetected by patrolling ghosts.\n" +
+                       "► TASK 3: Defusal Override [Hold E] — Hold E for 1.4s to disarm charges and trigger EMP waves.\n" +
+                       "► TASK 4: Tactical Sprint [WASD + Shift] — Navigate blackout Gotham and save the world.",
+                intelTags = "📡 [Q] ECHO SONAR   •   🤫 [C] CROUCH STEALTH   •   ⚡ [HOLD E] DEFUSE BOMB"
             };
         }
 
         private void BuildIntroUI()
         {
+            if (_acts == null || _acts.Length == 0) InitializeActsData();
+
             _canvasObj = new GameObject("Canvas_StorylineIntro");
             _canvasObj.transform.SetParent(transform, false);
 
@@ -276,7 +284,7 @@ namespace NightWarden.UI
             _bottomLetterbox = CreateLetterboxBar(_canvasObj.transform, "Letterbox_Bottom", false, 110f);
 
             // --- 3. MAIN TACTICAL STORY CARD ---
-            Vector2 cardSize = new Vector2(980f, 650f);
+            Vector2 cardSize = new Vector2(1000f, 670f);
             GameObject card = new GameObject("StorylineCard");
             card.transform.SetParent(_canvasObj.transform, false);
             _cardRect = card.AddComponent<RectTransform>();
@@ -290,6 +298,10 @@ namespace NightWarden.UI
                 cardImg.sprite = _sprDoodleCard;
                 cardImg.type = Image.Type.Sliced;
             }
+
+            var cardBtn = card.AddComponent<Button>();
+            cardBtn.transition = Selectable.Transition.None;
+            cardBtn.onClick.AddListener(OnCardBodyClicked);
 
             // Sketchy Border
             if (_sprDoodleBorder != null)
@@ -311,11 +323,11 @@ namespace NightWarden.UI
 
             // --- 4. TOP STATUS BADGES ---
             CreatePillBadge(card.transform, "BATCOMPUTER // DIRECTIVE 0-DAY", font, 11,
-                new Vector2(-270f, 285f), new Vector2(300f, 28f),
+                new Vector2(-280f, 295f), new Vector2(300f, 28f),
                 new Color(0.16f, 0.07f, 0.13f, 0.95f), ColNudeGlow, out _);
 
             CreatePillBadge(card.transform, "GOTHAM BLACKOUT // CLASSIFIED", font, 11,
-                new Vector2(270f, 285f), new Vector2(280f, 28f),
+                new Vector2(280f, 295f), new Vector2(280f, 28f),
                 new Color(0.16f, 0.07f, 0.13f, 0.95f), ColMutedRose, out _);
 
             // --- 5. ANIMATED FLOATING BAT EMBLEM ---
@@ -324,8 +336,8 @@ namespace NightWarden.UI
                 GameObject batObj = new GameObject("BatEmblem");
                 batObj.transform.SetParent(card.transform, false);
                 _batEmblemRect = batObj.AddComponent<RectTransform>();
-                _batEmblemRect.anchoredPosition = new Vector2(0f, 235f);
-                _batEmblemRect.sizeDelta = new Vector2(90f, 44f);
+                _batEmblemRect.anchoredPosition = new Vector2(0f, 245f);
+                _batEmblemRect.sizeDelta = new Vector2(92f, 46f);
 
                 var batImg = batObj.AddComponent<Image>();
                 batImg.sprite = _sprDoodleBatEmblem;
@@ -335,72 +347,74 @@ namespace NightWarden.UI
 
             // --- 6. HEADER TITLES ---
             CreateLabel(card.transform, "BATMAN: GOTHAM CITY", font, 30, FontStyle.Bold,
-                ColBlushCream, new Vector2(0f, 185f), new Vector2(800f, 40f));
+                ColBlushCream, new Vector2(0f, 195f), new Vector2(800f, 40f));
 
             if (_sprDoodleSquiggle != null)
             {
                 CreateImage(card.transform, "TitleSquiggle", _sprDoodleSquiggle,
-                    new Color(0.82f, 0.50f, 0.62f, 0.85f), new Vector2(0f, 160f), new Vector2(440f, 18f));
+                    new Color(0.82f, 0.50f, 0.62f, 0.85f), new Vector2(0f, 170f), new Vector2(440f, 18f));
             }
 
             CreateLabel(card.transform, "~ SAVE THE WORLD INFILTRATION PROTOCOL ~", font, 14, FontStyle.Bold,
-                ColChampagneGold, new Vector2(0f, 142f), new Vector2(700f, 24f));
+                ColNudeGlow, new Vector2(0f, 148f), new Vector2(700f, 24f));
 
             // Horizontal Divider
-            CreateBar(card.transform, new Vector2(0f, 126f), new Vector2(880f, 1.5f), new Color(0.65f, 0.36f, 0.48f, 0.35f));
+            CreateBar(card.transform, new Vector2(0f, 130f), new Vector2(900f, 1.5f), new Color(0.65f, 0.36f, 0.48f, 0.35f));
 
             // --- 7. ACT TABS ROW ---
-            BuildActTabs(card.transform, font, new Vector2(0f, 96f));
+            BuildActTabs(card.transform, font, new Vector2(0f, 98f));
 
             // --- 8. DYNAMIC NARRATIVE CONTENT BOX ---
             GameObject contentBox = new GameObject("NarrativeContentBox");
             contentBox.transform.SetParent(card.transform, false);
             var cbRect = contentBox.AddComponent<RectTransform>();
-            cbRect.anchoredPosition = new Vector2(0f, -30f);
-            cbRect.sizeDelta = new Vector2(880f, 220f);
+            cbRect.anchoredPosition = new Vector2(0f, -32f);
+            cbRect.sizeDelta = new Vector2(920f, 235f);
 
             // Phase Tag
-            _phaseBadgeText = CreateLabel(contentBox.transform, "", font, 12, FontStyle.Bold,
-                ColNudeGlow, new Vector2(0f, 95f), new Vector2(860f, 22f));
+            _phaseBadgeText = CreateLabel(contentBox.transform, "", font, 13, FontStyle.Bold,
+                ColNudeGlow, new Vector2(0f, 104f), new Vector2(900f, 22f));
 
             // Headline
-            _headlineText = CreateLabel(contentBox.transform, "", font, 18, FontStyle.Bold,
-                ColBlushCream, new Vector2(0f, 65f), new Vector2(860f, 32f));
+            _headlineText = CreateLabel(contentBox.transform, "", font, 19, FontStyle.Bold,
+                ColBlushCream, new Vector2(0f, 74f), new Vector2(900f, 32f));
 
-            // Typewriter Body Text
+            // Typewriter Body Text - Left-aligned with clear task bullet points for effortless reading
             GameObject bodyObj = new GameObject("Text_Body");
             bodyObj.transform.SetParent(contentBox.transform, false);
             var bodyRect = bodyObj.AddComponent<RectTransform>();
-            bodyRect.anchoredPosition = new Vector2(0f, -8f);
-            bodyRect.sizeDelta = new Vector2(860f, 105f);
+            bodyRect.anchoredPosition = new Vector2(0f, -6f);
+            bodyRect.sizeDelta = new Vector2(900f, 125f);
 
             _bodyText = bodyObj.AddComponent<Text>();
             _bodyText.font = font;
             _bodyText.fontSize = 15;
             _bodyText.lineSpacing = 1.35f;
-            _bodyText.alignment = TextAnchor.MiddleCenter;
-            _bodyText.color = new Color(0.96f, 0.88f, 0.92f, 1.0f);
+            _bodyText.alignment = TextAnchor.MiddleLeft;
+            _bodyText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _bodyText.verticalOverflow = VerticalWrapMode.Overflow;
+            _bodyText.color = ColBlushCream;
 
-            // Tactical Intel Tags Pill
-            _intelTagsText = CreateLabel(contentBox.transform, "", font, 12, FontStyle.Bold,
-                ColCyanAccent, new Vector2(0f, -80f), new Vector2(860f, 26f));
+            // Tactical Intel Tags Pill - Uses signature Nude Glow (strictly no cyan/blue/yellow)
+            _intelTagsText = CreateLabel(contentBox.transform, "", font, 13, FontStyle.Bold,
+                ColNudeGlow, new Vector2(0f, -86f), new Vector2(900f, 26f));
 
             // Lower Horizontal Divider
-            CreateBar(card.transform, new Vector2(0f, -170f), new Vector2(880f, 1.5f), new Color(0.65f, 0.36f, 0.48f, 0.35f));
+            CreateBar(card.transform, new Vector2(0f, -174f), new Vector2(900f, 1.5f), new Color(0.65f, 0.36f, 0.48f, 0.35f));
 
             // --- 9. FOOTER ACTION BUTTONS ---
             CreateLabel(card.transform, "Press [SPACE] / [ENTER] to advance  •  [ESC] to Skip", font, 12, FontStyle.Normal,
-                new Color(0.72f, 0.48f, 0.58f, 0.75f), new Vector2(-170f, -220f), new Vector2(440f, 30f));
+                new Color(0.72f, 0.48f, 0.58f, 0.75f), new Vector2(-170f, -224f), new Vector2(440f, 30f));
 
             // Skip Button
             CreateActionPillButton(card.transform, "Btn_Skip", "SKIP INTRO ⏭", font,
-                new Vector2(100f, -220f), new Vector2(160f, 48f),
+                new Vector2(100f, -224f), new Vector2(160f, 48f),
                 new Color(0.20f, 0.08f, 0.16f, 0.90f), new Color(0.32f, 0.14f, 0.26f, 1.0f),
                 ColMutedRose, OnSkipClicked, out _, out _);
 
             // Primary Advance / Infiltrate Button
             CreateActionPillButton(card.transform, "Btn_Primary", "NEXT PHASE ➔", font,
-                new Vector2(300f, -220f), new Vector2(220f, 52f),
+                new Vector2(300f, -224f), new Vector2(220f, 52f),
                 ColBtnPrimary, ColBtnPrimaryHover,
                 ColBlushCream, OnPrimaryClicked, out _btnPrimaryText, out _btnPrimaryImg);
 
@@ -427,7 +441,7 @@ namespace NightWarden.UI
         {
             _actPillBgs = new Image[3];
             _actPillTexts = new Text[3];
-            string[] tabTitles = { "01: GLOBAL CRISIS", "02: THE GHOSTS", "03: ECHO PROTOCOL" };
+            string[] tabTitles = { "01: MISSION TASKS", "02: SURVIVAL TASKS", "03: GADGETS & ARSENAL" };
             float[] xOffsets = { -280f, 0f, 280f };
 
             for (int i = 0; i < 3; i++)
@@ -437,7 +451,7 @@ namespace NightWarden.UI
                 pill.transform.SetParent(parent, false);
                 var pRect = pill.AddComponent<RectTransform>();
                 pRect.anchoredPosition = centerPos + new Vector2(xOffsets[i], 0f);
-                pRect.sizeDelta = new Vector2(240f, 32f);
+                pRect.sizeDelta = new Vector2(250f, 32f);
 
                 var img = pill.AddComponent<Image>();
                 img.color = new Color(0.14f, 0.06f, 0.12f, 0.90f);
@@ -452,7 +466,7 @@ namespace NightWarden.UI
                 btn.onClick.AddListener(() => JumpToAct(actIndex));
 
                 _actPillTexts[i] = CreateLabel(pill.transform, tabTitles[i], font, 11, FontStyle.Bold,
-                    ColMutedRose, Vector2.zero, new Vector2(230f, 30f));
+                    ColMutedRose, Vector2.zero, new Vector2(240f, 30f));
             }
         }
 
@@ -513,6 +527,7 @@ namespace NightWarden.UI
 
         private void DisplayAct(int index, bool animateTypewriter)
         {
+            if (_acts == null || _acts.Length == 0) InitializeActsData();
             if (index < 0 || index >= _acts.Length) return;
             _currentActIndex = index;
 
@@ -521,7 +536,7 @@ namespace NightWarden.UI
             {
                 bool active = (i == _currentActIndex);
                 _actPillBgs[i].color = active ? new Color(0.40f, 0.16f, 0.28f, 0.95f) : new Color(0.14f, 0.06f, 0.12f, 0.90f);
-                _actPillTexts[i].color = active ? ColChampagneGold : ColMutedRose;
+                _actPillTexts[i].color = active ? ColBlushCream : ColMutedRose;
             }
 
             // Update Primary Button CTA
@@ -544,9 +559,14 @@ namespace NightWarden.UI
             _headlineText.text = act.headline;
             _intelTagsText.text = act.intelTags;
 
+            if (_typewriterCoroutine != null)
+            {
+                StopCoroutine(_typewriterCoroutine);
+                _typewriterCoroutine = null;
+            }
+
             if (animateTypewriter)
             {
-                if (_typewriterCoroutine != null) StopCoroutine(_typewriterCoroutine);
                 _typewriterCoroutine = StartCoroutine(TypewriterRoutine(act.body));
             }
             else
@@ -561,17 +581,17 @@ namespace NightWarden.UI
             _isTyping = true;
             _bodyText.text = "";
             int charCount = targetText.Length;
-            float delay = 0.016f;
+            float delay = 0.009f;
 
             for (int i = 0; i <= charCount; i++)
             {
                 _bodyText.text = targetText.Substring(0, i);
 
-                // Tactile terminal audio tick every 2-3 characters
-                if (i % 2 == 0 && _audioSource != null && _tickClip != null)
+                // Tactile terminal audio tick every 3 characters
+                if (i % 3 == 0 && _audioSource != null && _tickClip != null)
                 {
-                    _audioSource.pitch = UnityEngine.Random.Range(0.95f, 1.08f);
-                    _audioSource.PlayOneShot(_tickClip, 0.18f);
+                    _audioSource.pitch = UnityEngine.Random.Range(0.96f, 1.06f);
+                    _audioSource.PlayOneShot(_tickClip, 0.15f);
                 }
 
                 yield return new WaitForSecondsRealtime(delay);
@@ -596,6 +616,16 @@ namespace NightWarden.UI
                 _audioSource.PlayOneShot(_pingClip, 0.40f);
             }
             DisplayAct(index, true);
+        }
+
+        private void OnCardBodyClicked()
+        {
+            if (_isTyping)
+            {
+                if (_typewriterCoroutine != null) StopCoroutine(_typewriterCoroutine);
+                _bodyText.text = _acts[_currentActIndex].body;
+                _isTyping = false;
+            }
         }
 
         public void OnPrimaryClicked()
