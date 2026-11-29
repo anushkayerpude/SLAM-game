@@ -11,7 +11,7 @@ namespace NightWarden.Objectives
     public class ExtractionPoint : MonoBehaviour
     {
         [Header("Extraction Zone")]
-        [SerializeField] private float extractRadius = 2.9f;
+        [SerializeField] private float extractRadius = 1.85f; // Step-on radius (well inside 2.5m pad platform)
 
         private Transform _playerTransform;
         private Light _beaconLight;
@@ -20,6 +20,7 @@ namespace NightWarden.Objectives
         private AudioSource _audioSource;
         private AudioClip _victoryFanfareClip;
         private bool _triggered = false;
+        private float _stepOnPadTimer = 0f;
 
         private void Awake()
         {
@@ -41,6 +42,7 @@ namespace NightWarden.Objectives
         private void OnEnable()
         {
             _triggered = false;
+            _stepOnPadTimer = 0f;
             EnsureTallTriggerAndVisuals();
         }
 
@@ -63,43 +65,57 @@ namespace NightWarden.Objectives
             }
 
             // Pulse the sky beam and beacon light while waiting for extraction
-            if (_beaconLight != null)
+            if (_beaconLight != null && _stepOnPadTimer <= 0f)
             {
                 _beaconLight.intensity = 2.4f + Mathf.PingPong(Time.time * 2.5f, 1.4f);
             }
-            if (_skyBeam != null)
+            if (_skyBeam != null && _stepOnPadTimer <= 0f)
             {
                 _skyBeam.transform.Rotate(Vector3.up, 25f * Time.deltaTime, Space.Self);
             }
 
-            // Reliable proximity fallback (works whether walking, sprinting, or jumping onto the pad)
             if (_playerTransform == null)
             {
                 var p = GameObject.FindWithTag("Player");
                 if (p != null) _playerTransform = p.transform;
             }
 
+            // Require Batman to actually step ON TOP of the extraction pad platform (pad radius is 2.5m)
             if (_playerTransform != null)
             {
                 Vector3 pPos = _playerTransform.position;
                 Vector3 ePos = transform.position;
                 float horizDist = Vector2.Distance(new Vector2(pPos.x, pPos.z), new Vector2(ePos.x, ePos.z));
-                float vertDiff = Mathf.Abs(pPos.y - ePos.y);
+                float vertDiff = pPos.y - ePos.y; // Positive if player's feet are on or above the pad surface
 
-                if (horizDist <= extractRadius && vertDiff <= 4.0f)
+                // Must be physically stepping on the platform: within 1.85m of center and standing on the surface
+                bool isSteppingOnPad = (horizDist <= extractRadius) && (vertDiff >= -0.2f && vertDiff <= 1.5f);
+
+                if (isSteppingOnPad)
                 {
-                    CompleteExtraction();
+                    _stepOnPadTimer += Time.deltaTime;
+
+                    // Tactile visual charge feedback when Batman steps onto the pad
+                    if (_beaconLight != null)
+                    {
+                        _beaconLight.intensity = 4.5f + Mathf.PingPong(Time.time * 8f, 1.5f);
+                    }
+                    if (_skyBeam != null)
+                    {
+                        _skyBeam.transform.Rotate(Vector3.up, 90f * Time.deltaTime, Space.Self);
+                    }
+
+                    // Deliberate step confirmation: must be standing on the pad for 0.35s to complete extraction
+                    if (_stepOnPadTimer >= 0.35f)
+                    {
+                        CompleteExtraction();
+                    }
+                }
+                else
+                {
+                    _stepOnPadTimer = 0f;
                 }
             }
-        }
-
-        private void OnTriggerEnter(Collider other)
-        {
-            if (_triggered) return;
-            if (!other.CompareTag("Player")) return;
-            if (GameManager.Instance != null && !GameManager.Instance.AreAllBombsDefused) return;
-
-            CompleteExtraction();
         }
 
         private void CompleteExtraction()
@@ -139,17 +155,11 @@ namespace NightWarden.Objectives
 
         private void EnsureTallTriggerAndVisuals()
         {
-            // Add a tall BoxCollider trigger so flattened cylinder scale never causes missed hits
             var col = GetComponent<Collider>();
             if (col != null) col.isTrigger = true;
 
-            if (GetComponent<BoxCollider>() == null)
-            {
-                var box = gameObject.AddComponent<BoxCollider>();
-                box.isTrigger = true;
-                box.size = new Vector3(1.1f, 16.0f, 1.1f);
-                box.center = new Vector3(0f, 7.0f, 0f);
-            }
+            var existingBox = GetComponent<BoxCollider>();
+            if (existingBox != null) Destroy(existingBox);
 
             _beaconLight = GetComponentInChildren<Light>();
 

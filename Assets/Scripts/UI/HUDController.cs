@@ -95,6 +95,7 @@ namespace NightWarden.UI
             {
                 GameManager.Instance.OnGameStateChanged += HandleGameStateChanged;
                 GameManager.Instance.OnBombProgressChanged += HandleBombProgress;
+                GameManager.Instance.OnDifficultyChanged += HandleDifficultyChanged;
                 UpdateBombText(GameManager.Instance.BombsDefused, GameManager.Instance.TotalBombs);
                 HandleGameStateChanged(GameManager.Instance.CurrentState);
             }
@@ -106,6 +107,15 @@ namespace NightWarden.UI
             {
                 GameManager.Instance.OnGameStateChanged -= HandleGameStateChanged;
                 GameManager.Instance.OnBombProgressChanged -= HandleBombProgress;
+                GameManager.Instance.OnDifficultyChanged -= HandleDifficultyChanged;
+            }
+        }
+
+        private void HandleDifficultyChanged(GameDifficulty diff)
+        {
+            if (GameManager.Instance != null)
+            {
+                UpdateBombText(GameManager.Instance.BombsDefused, GameManager.Instance.TotalBombs);
             }
         }
 
@@ -191,7 +201,7 @@ namespace NightWarden.UI
                 }
                 else if (GameManager.Instance != null && GameManager.Instance.AreAllBombsDefused)
                 {
-                    promptText.text = "★ ALL BOMBS DEFUSED — ENTER THE GREEN EXTRACTION PAD TO WIN ★";
+                    promptText.text = "★ ALL BOMBS DEFUSED — STEP ON THE GREEN EXTRACTION PAD TO WIN ★";
                     promptText.color = new Color(0.25f, 1.0f, 0.55f, 1.0f);
                     promptText.gameObject.SetActive(true);
                 }
@@ -213,7 +223,8 @@ namespace NightWarden.UI
         {
             if (bombCountText != null)
             {
-                bombCountText.text = $"BOMBS DEFUSED: {defused} / {total}";
+                string diff = GameManager.Instance != null ? GameManager.Instance.CurrentDifficulty.ToString().ToUpper() : "EASY";
+                bombCountText.text = $"BOMBS DEFUSED: {defused} / {total}  [{diff}]";
             }
         }
 
@@ -388,7 +399,7 @@ namespace NightWarden.UI
                 victoryStatsText.text =
                     $"ALL {defused}/{total} BOMBS DEFUSED  •  PROTOCOL: {diff}\n" +
                     $"TIME: {eMins:00}:{eSecs:00}  •  TIME REMAINING: {rMins:00}:{rSecs:00}\n" +
-                    $"SMOKE PELLETS: {pellets}/3  •  RANK: {rankTitle}";
+                    $"SMOKE PELLETS: {pellets}/{gm?.MaxSmokePellets ?? 3}  •  RANK: {rankTitle}";
             }
         }
 

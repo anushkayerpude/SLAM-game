@@ -276,10 +276,11 @@ namespace NightWarden.UI
             if (GameManager.Instance != null)
             {
                 int pellets = GameManager.Instance.SmokePelletsRemaining;
+                int maxPellets = GameManager.Instance.MaxSmokePellets;
                 float w = 260f;
                 float h = 32f;
                 Rect smokeRect = new Rect(25f, Screen.height - 45f, w, h);
-                string text = $"💨 SMOKE PELLETS: {pellets}/3 (Auto-Evade)";
+                string text = $"💨 SMOKE PELLETS: {pellets}/{maxPellets} (Auto-Evade)";
                 GUI.Box(smokeRect, text, _smokeStyle);
             }
 

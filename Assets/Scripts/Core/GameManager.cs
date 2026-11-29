@@ -68,6 +68,7 @@ namespace NightWarden.Core
         public bool AreAllBombsDefused => _bombsDefusedCount >= totalBombsRequired;
         public string EndGameReason => _endGameReason;
         public int SmokePelletsRemaining => _smokePelletsRemaining;
+        public int MaxSmokePellets => maxSmokePellets;
         public bool IsDetectiveMode => detectiveMode;
 
         public void SetDifficulty(GameDifficulty difficulty)
@@ -75,21 +76,21 @@ namespace NightWarden.Core
             SelectedDifficulty = difficulty;
             currentDifficulty = difficulty;
 
-            // Tune mission parameters based on difficulty
+            // Tune mission parameters based on difficulty: massive clear gap between tiers
             if (difficulty == GameDifficulty.Easy)
             {
                 totalTimeSeconds = 600f; // 10 minutes
-                maxSmokePellets = 3;
+                maxSmokePellets = 4;     // Generous tactical supplies
             }
             else if (difficulty == GameDifficulty.Medium)
             {
                 totalTimeSeconds = 480f; // 8 minutes
-                maxSmokePellets = 3;
+                maxSmokePellets = 3;     // Standard supplies
             }
             else if (difficulty == GameDifficulty.Hard)
             {
-                totalTimeSeconds = 360f; // 6 minutes
-                maxSmokePellets = 2;
+                totalTimeSeconds = 300f; // 5 minutes high-intensity countdown
+                maxSmokePellets = 1;     // High threat, 1 emergency smoke pellet
             }
 
             _smokePelletsRemaining = maxSmokePellets;
@@ -97,7 +98,7 @@ namespace NightWarden.Core
 
             OnDifficultyChanged?.Invoke(difficulty);
 
-            var allGuards = FindObjectsByType<NightWarden.AI.GuardAI>();
+            var allGuards = FindObjectsByType<NightWarden.AI.GuardAI>(FindObjectsInactive.Include);
             foreach (var g in allGuards)
             {
                 if (g != null) g.ApplyDifficulty(difficulty);

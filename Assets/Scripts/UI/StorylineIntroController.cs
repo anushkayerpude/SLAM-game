@@ -569,21 +569,21 @@ namespace NightWarden.UI
             Vector2 colSize = new Vector2(310f, 340f);
 
             // 1. EASY
-            string easyBullets = "• Phantoms roam wide outer rings (14-18m)\n• Generous 7.5m safe bomb sanctuary\n• Fast disengagement windows (9m break)\n• Relaxed 10-minute countdown\n• Defusal 100% immune to ghosts";
-            CreateDifficultyOptionCard(diffObj.transform, "EASY", "CASUAL INFILTRATION", easyBullets, font,
+            string easyBullets = "• Phantoms wander peacefully; NO active chases!\n• Only touching ghosts (<1.5m) causes defeat\n• Massive 9.0m safe bomb sanctuary\n• Relaxed 10-minute countdown (4 Pellets)\n• Defusal 100% immune to ghosts";
+            CreateDifficultyOptionCard(diffObj.transform, "EASY", "CASUAL ROAMING", easyBullets, font,
                 new Vector2(-340f, -25f), colSize,
                 new Color(0.28f, 0.92f, 0.70f), new Color(0.16f, 0.50f, 0.36f, 1f), new Color(0.24f, 0.68f, 0.48f, 1f),
                 () => SelectDifficulty(NightWarden.Core.GameDifficulty.Easy));
 
             // 2. MEDIUM
-            string medBullets = "• Ghosts actively stalk Batman on sight!\n• Must sprint & turn corners to escape\n• Roomy 6.0m safe bomb sanctuary\n• Standard 8-minute countdown\n• Defusal 100% immune to ghosts";
-            CreateDifficultyOptionCard(diffObj.transform, "MEDIUM", "TACTICAL ESCAPE", medBullets, font,
+            string medBullets = "• Ghosts actively stalk & chase on sight (11m)!\n• Must sprint (6.4m/s) & use cover to escape\n• Roomy 6.0m safe bomb sanctuary\n• Standard 8-minute countdown (3 Pellets)\n• Defusal 100% immune to ghosts";
+            CreateDifficultyOptionCard(diffObj.transform, "MEDIUM", "TACTICAL STALKER", medBullets, font,
                 new Vector2(0f, -25f), colSize,
                 new Color(0.98f, 0.78f, 0.28f), new Color(0.68f, 0.46f, 0.16f, 1f), new Color(0.88f, 0.58f, 0.20f, 1f),
                 () => SelectDifficulty(NightWarden.Core.GameDifficulty.Medium));
 
             // 3. HARD
-            string hardBullets = "• Relentless ghosts guard approaches (9-13m)\n• Hard to reach the bombs through corridors\n• Tight 4.5m bomb sanctuary perimeter\n• Demanding 6-minute countdown\n• Defusal 100% immune to ghosts";
+            string hardBullets = "• Fast 3.85m/s hunters block bomb corridors!\n• Hear running footsteps (18m) & alert in 0.8s\n• Tight 3.2m sanctuary — stealth/smoke needed\n• Intense 5-minute countdown (1 Pellet)\n• Defusal 100% immune to ghosts";
             CreateDifficultyOptionCard(diffObj.transform, "HARD", "CORRIDOR SIEGE", hardBullets, font,
                 new Vector2(340f, -25f), colSize,
                 new Color(0.95f, 0.30f, 0.40f), new Color(0.70f, 0.18f, 0.26f, 1f), new Color(0.90f, 0.24f, 0.35f, 1f),

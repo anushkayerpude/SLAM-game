@@ -79,6 +79,7 @@ namespace NightWarden.AI
         private float _currentFleeCooldownDuration = 4.0f;
         private float _currentBombOrbitMin = 14.0f;
         private float _currentBombOrbitMax = 18.0f;
+        private bool _canInitiateChase = true;
         private GameDifficulty _currentDifficulty = GameDifficulty.Easy;
 
         public const float BOMB_SANCTUARY_RADIUS = 7.5f;
@@ -96,54 +97,63 @@ namespace NightWarden.AI
             switch (difficulty)
             {
                 case GameDifficulty.Easy:
-                    // Easy: current relaxed version with wide bomb sanctuary and easy escape
-                    patrolSpeed = 1.8f;
-                    investigateSpeed = 2.1f;
-                    chaseSpeed = 2.6f;
-                    visionRange = 8.5f;
-                    visionFov = 60f;
-                    detectionTimeToChase = 2.5f;
-                    hearingThreshold = 0.22f;
-                    _currentSanctuaryRadius = 7.5f;
-                    _currentEscapeDistance = 9.0f;
-                    _currentLostSightBreakTime = 1.0f;
-                    _currentFleeCooldownDuration = 4.0f;
-                    _currentBombOrbitMin = 14.0f;
-                    _currentBombOrbitMax = 18.0f;
+                    // Easy: Casual Roaming — Phantoms NEVER actively chase or hunt Batman!
+                    // Only direct physical collision (< 1.5m) catches Batman. Relaxed, wide exploration.
+                    _canInitiateChase = false;
+                    patrolSpeed = 1.4f;
+                    investigateSpeed = 1.6f;
+                    chaseSpeed = 2.0f;
+                    visionRange = 6.0f;
+                    visionFov = 45f;
+                    detectionTimeToChase = 9999f;
+                    hearingThreshold = 0.50f;
+                    _currentSanctuaryRadius = 9.0f; // Huge safe perimeter around bombs
+                    _currentEscapeDistance = 6.0f;
+                    _currentLostSightBreakTime = 0.5f;
+                    _currentFleeCooldownDuration = 5.0f;
+                    _currentBombOrbitMin = 16.0f;
+                    _currentBombOrbitMax = 22.0f; // Roams far in outer perimeters
+                    instantKillRange = 1.5f;
                     break;
 
                 case GameDifficulty.Medium:
-                    // Medium: Ghosts actively stalk Batman on sight; sprint and break sight to escape; defusal is 100% immune
+                    // Medium: Tactical Stalker — Ghosts stalk on sight & chase!
+                    // Batman must sprint (6.4m/s) and turn corners or reach 6.0m bomb sanctuary.
+                    _canInitiateChase = true;
                     patrolSpeed = 2.1f;
                     investigateSpeed = 2.5f;
                     chaseSpeed = 3.1f; // Player walks 3.6, sprints 6.4 - player must sprint to outrun
                     visionRange = 11.0f;
                     visionFov = 70f;
-                    detectionTimeToChase = 1.8f;
+                    detectionTimeToChase = 1.6f;
                     hearingThreshold = 0.16f;
                     _currentSanctuaryRadius = 6.0f;
                     _currentEscapeDistance = 13.5f;
-                    _currentLostSightBreakTime = 1.6f;
+                    _currentLostSightBreakTime = 1.5f;
                     _currentFleeCooldownDuration = 3.0f;
                     _currentBombOrbitMin = 11.0f;
                     _currentBombOrbitMax = 15.0f;
+                    instantKillRange = 1.6f;
                     break;
 
                 case GameDifficulty.Hard:
-                    // Hard: Ghosts guard approaches tightly; hard to reach bomb through corridors, but defusal is 100% immune
-                    patrolSpeed = 2.4f;
-                    investigateSpeed = 2.8f;
-                    chaseSpeed = 3.4f; // Player sprints 6.4 - sprinting and stealth cover required
-                    visionRange = 13.0f;
-                    visionFov = 75f;
-                    detectionTimeToChase = 1.3f;
-                    hearingThreshold = 0.12f;
-                    _currentSanctuaryRadius = 4.5f; // Tightly guards perimeter, safe at bomb
-                    _currentEscapeDistance = 16.0f;
-                    _currentLostSightBreakTime = 2.2f;
-                    _currentFleeCooldownDuration = 2.0f;
-                    _currentBombOrbitMin = 9.0f;
-                    _currentBombOrbitMax = 13.0f;
+                    // Hard: Corridor Siege — Ghosts guard tight chokepoints, hear running footsteps,
+                    // and chase aggressively at 3.85m/s with 0.85s detection! Defusal remains 100% immune.
+                    _canInitiateChase = true;
+                    patrolSpeed = 2.6f;
+                    investigateSpeed = 3.2f;
+                    chaseSpeed = 3.85f; // Fast, pressuring pursuit! Must sprint or drop smoke
+                    visionRange = 15.5f;
+                    visionFov = 85f;
+                    detectionTimeToChase = 0.85f; // Snappy alert in under 1 second!
+                    hearingThreshold = 0.08f;  // Sharp hearing: running alerts corridor guards
+                    _currentSanctuaryRadius = 3.2f; // Tight bomb pedestal sanctuary
+                    _currentEscapeDistance = 18.0f;
+                    _currentLostSightBreakTime = 2.4f;
+                    _currentFleeCooldownDuration = 1.5f;
+                    _currentBombOrbitMin = 5.5f;  // Tight chokepoint orbit - paces directly in front of corridors!
+                    _currentBombOrbitMax = 9.0f;
+                    instantKillRange = 1.65f;
                     break;
             }
 
@@ -298,9 +308,11 @@ namespace NightWarden.AI
 
         private void Start()
         {
-            // Sync initial difficulty from GameManager
+            // Sync initial difficulty from GameManager and ensure listener is registered
             if (GameManager.Instance != null)
             {
+                GameManager.Instance.OnDifficultyChanged -= ApplyDifficulty;
+                GameManager.Instance.OnDifficultyChanged += ApplyDifficulty;
                 ApplyDifficulty(GameManager.Instance.CurrentDifficulty);
             }
             else
@@ -422,22 +434,47 @@ namespace NightWarden.AI
                 // Line of Sight vision detection when player is NOT in bomb safe zone:
                 if (currentState != GuardState.Chase)
                 {
-                    bool seesPlayer = CanSeePlayer();
-                    if (seesPlayer)
+                    if (!_canInitiateChase)
                     {
-                        bool isCrouched = ThirdPersonPlayerController.Instance != null && ThirdPersonPlayerController.Instance.IsCrouching;
-                        if (!isCrouched)
-                        {
-                            _detectionProgress = Mathf.Clamp01(_detectionProgress + (Time.deltaTime / detectionTimeToChase));
-                            if (_detectionProgress >= 1.0f)
-                            {
-                                TransitionTo(GuardState.Chase);
-                            }
-                        }
+                        // In Easy mode: phantoms NEVER initiate chase! Pure peaceful roaming
+                        _detectionProgress = 0f;
                     }
                     else
                     {
-                        _detectionProgress = Mathf.Max(0f, _detectionProgress - Time.deltaTime * 0.8f);
+                        bool seesPlayer = CanSeePlayer();
+                        if (seesPlayer)
+                        {
+                            bool isCrouched = ThirdPersonPlayerController.Instance != null && ThirdPersonPlayerController.Instance.IsCrouching;
+                            if (!isCrouched)
+                            {
+                                _detectionProgress = Mathf.Clamp01(_detectionProgress + (Time.deltaTime / detectionTimeToChase));
+                                if (_detectionProgress >= 1.0f)
+                                {
+                                    TransitionTo(GuardState.Chase);
+                                }
+                            }
+                            else
+                            {
+                                // While crouched, detection builds 3x slower (or not at all beyond half vision range)
+                                float distToPlayer = Vector3.Distance(transform.position, _playerTransform.position);
+                                if (distToPlayer <= visionRange * 0.45f)
+                                {
+                                    _detectionProgress = Mathf.Clamp01(_detectionProgress + (Time.deltaTime / (detectionTimeToChase * 2.5f)));
+                                    if (_detectionProgress >= 1.0f)
+                                    {
+                                        TransitionTo(GuardState.Chase);
+                                    }
+                                }
+                                else
+                                {
+                                    _detectionProgress = Mathf.Max(0f, _detectionProgress - Time.deltaTime * 0.5f);
+                                }
+                            }
+                        }
+                        else
+                        {
+                            _detectionProgress = Mathf.Max(0f, _detectionProgress - Time.deltaTime * 0.8f);
+                        }
                     }
                 }
             }
@@ -906,6 +943,19 @@ namespace NightWarden.AI
             if (IsPlayerSafe()) return; // Never disrupt player while near bomb or defusing!
             if (_fleeCooldownTimer > 0f) return; // Player recently escaped - ignore escape noise!
             if (evt.Type == NoiseType.BombDefusing) return; // Silent defusal
+            if (!_canInitiateChase) return; // In Easy mode: phantoms ignore noise completely!
+
+            if (_currentDifficulty == GameDifficulty.Hard && (evt.Type == NoiseType.FootstepSprint || evt.Type == NoiseType.FootstepWalk) && evt.Loudness >= 0.40f)
+            {
+                // In Hard mode, running footsteps alert corridor guards up to 18m away!
+                float distToNoise = Vector3.Distance(transform.position, evt.Position);
+                if (distToNoise <= 18f && (currentState == GuardState.Patrol || currentState == GuardState.Search))
+                {
+                    _investigationTarget = evt.Position;
+                    TransitionTo(GuardState.Investigate);
+                    return;
+                }
+            }
 
             float perceivedNoise = NoiseSystem.Instance.CalculatePerceivedNoise(transform.position, evt);
 
