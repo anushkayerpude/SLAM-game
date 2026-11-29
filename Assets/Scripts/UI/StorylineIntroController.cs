@@ -207,9 +207,9 @@ namespace NightWarden.UI
             {
                 headline = "PHASE 2: HOW TO PLAY THE GAME",
                 body = "► 1. LOCATE BOMBS — Use acoustic sonar to track down all 5 dirty bomb beacons.\n" +
-                       "► 2. ROAMING PHANTOMS — 5 spectral ghosts roam the sectors. Touching them (1.6m) is instant defeat.\n" +
-                       "► 3. DEFUSE IN PEACE — Ghosts roam their paths and won't attack your defusal. Hold [E] for 1.4s to disarm.\n" +
-                       "► 4. ESCAPE TO WIN — Defused bombs stay permanently saved. After defusing all 5, reach the North Extraction Skybeam."
+                       "► 2. ROAMING PHANTOMS — 5 spectral ghosts roam the sectors. Touching them (1.5m) is instant defeat.\n" +
+                       "► 3. DEFUSE IN PEACE — Ghosts won't attack your defusal. Hold [E] for 1.4s to disarm.\n" +
+                       "► 4. REACH EXTRACTION — Defused bombs stay saved. After all 5 defused, reach the middle of the Extraction Skybeam."
             };
 
             // Phase 3: All Controls of the Game
@@ -569,21 +569,21 @@ namespace NightWarden.UI
             Vector2 colSize = new Vector2(310f, 340f);
 
             // 1. EASY
-            string easyBullets = "• Phantoms wander peacefully; NO active chases!\n• Only touching ghosts (<1.5m) causes defeat\n• Massive 9.0m safe bomb sanctuary\n• Relaxed 10-minute countdown (4 Pellets)\n• Defusal 100% immune to ghosts";
+            string easyBullets = "• Ghosts just roam around — they NEVER come at you!\n• Only direct touch (<1.5m) causes defeat\n• Massive 9.0m safe bomb sanctuary\n• Relaxed 10-minute countdown (4 Pellets)\n• Reach middle of extraction pad to win";
             CreateDifficultyOptionCard(diffObj.transform, "EASY", "CASUAL ROAMING", easyBullets, font,
                 new Vector2(-340f, -25f), colSize,
                 new Color(0.28f, 0.92f, 0.70f), new Color(0.16f, 0.50f, 0.36f, 1f), new Color(0.24f, 0.68f, 0.48f, 1f),
                 () => SelectDifficulty(NightWarden.Core.GameDifficulty.Easy));
 
             // 2. MEDIUM
-            string medBullets = "• Ghosts actively stalk & chase on sight (11m)!\n• Must sprint (6.4m/s) & use cover to escape\n• Roomy 6.0m safe bomb sanctuary\n• Standard 8-minute countdown (3 Pellets)\n• Defusal 100% immune to ghosts";
+            string medBullets = "• Mildly tricky: Ghosts chase on sight (10.5m)!\n• Moderate 2.85m/s pursuit — outrun by sprinting\n• Safe 4.5m bomb sanctuary + immune while defusing\n• Standard 8-minute countdown (3 Pellets)\n• Reach middle of extraction pad to win";
             CreateDifficultyOptionCard(diffObj.transform, "MEDIUM", "TACTICAL STALKER", medBullets, font,
                 new Vector2(0f, -25f), colSize,
                 new Color(0.98f, 0.78f, 0.28f), new Color(0.68f, 0.46f, 0.16f, 1f), new Color(0.88f, 0.58f, 0.20f, 1f),
                 () => SelectDifficulty(NightWarden.Core.GameDifficulty.Medium));
 
             // 3. HARD
-            string hardBullets = "• Fast 3.85m/s hunters block bomb corridors!\n• Hear running footsteps (18m) & alert in 0.8s\n• Tight 3.2m sanctuary — stealth/smoke needed\n• Intense 5-minute countdown (1 Pellet)\n• Defusal 100% immune to ghosts";
+            string hardBullets = "• Tricky! Ghosts come at you near the bomb!\n• 0m bomb proximity shield: ONLY safe while diffusing!\n• Fast 3.65m/s pursuit; hears footsteps & alerts fast\n• Intense 5-minute countdown (1 Pellet)\n• Reach middle of extraction pad to win";
             CreateDifficultyOptionCard(diffObj.transform, "HARD", "CORRIDOR SIEGE", hardBullets, font,
                 new Vector2(340f, -25f), colSize,
                 new Color(0.95f, 0.30f, 0.40f), new Color(0.70f, 0.18f, 0.26f, 1f), new Color(0.90f, 0.24f, 0.35f, 1f),

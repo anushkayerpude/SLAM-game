@@ -32,8 +32,21 @@ namespace NightWarden.Objectives
         private float _lightPulseTimer = 0f;
 
         public bool IsDefused => _isDefused;
+        public bool IsBeingDefused => _isBeingDefused;
         public float DefuseProgressNormalized => Mathf.Clamp01(_currentDefuseProgress / defuseTimeRequired);
         public bool IsPlayerInRange { get; private set; }
+
+        public static bool IsAnyBombBeingDefused
+        {
+            get
+            {
+                for (int i = 0; i < _allBombs.Count; i++)
+                {
+                    if (_allBombs[i] != null && !_allBombs[i]._isDefused && _allBombs[i]._isBeingDefused) return true;
+                }
+                return false;
+            }
+        }
 
         private void OnEnable()
         {

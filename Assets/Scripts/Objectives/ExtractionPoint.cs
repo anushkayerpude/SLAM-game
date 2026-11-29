@@ -11,7 +11,7 @@ namespace NightWarden.Objectives
     public class ExtractionPoint : MonoBehaviour
     {
         [Header("Extraction Zone")]
-        [SerializeField] private float extractRadius = 1.85f; // Step-on radius (well inside 2.5m pad platform)
+        [SerializeField] private float extractRadius = 0.85f; // Middle of extraction point radius (exact center core of 5m pad)
 
         private Transform _playerTransform;
         private Light _beaconLight;
@@ -24,6 +24,8 @@ namespace NightWarden.Objectives
 
         private void Awake()
         {
+            // Enforce middle radius (0.85m) so serialized scene value never overrides reaching the middle
+            extractRadius = Mathf.Min(extractRadius, 0.85f);
             EnsureTallTriggerAndVisuals();
         }
 
@@ -80,7 +82,7 @@ namespace NightWarden.Objectives
                 if (p != null) _playerTransform = p.transform;
             }
 
-            // Require Batman to actually step ON TOP of the extraction pad platform (pad radius is 2.5m)
+            // Require Batman to reach in the MIDDLE of the extraction pad platform (pad radius is 2.5m)
             if (_playerTransform != null)
             {
                 Vector3 pPos = _playerTransform.position;
@@ -88,25 +90,25 @@ namespace NightWarden.Objectives
                 float horizDist = Vector2.Distance(new Vector2(pPos.x, pPos.z), new Vector2(ePos.x, ePos.z));
                 float vertDiff = pPos.y - ePos.y; // Positive if player's feet are on or above the pad surface
 
-                // Must be physically stepping on the platform: within 1.85m of center and standing on the surface
-                bool isSteppingOnPad = (horizDist <= extractRadius) && (vertDiff >= -0.2f && vertDiff <= 1.5f);
+                // Must reach the MIDDLE of the extraction point: within 0.85m of the exact center core
+                bool isReachingMiddle = (horizDist <= extractRadius) && (vertDiff >= -0.2f && vertDiff <= 1.5f);
 
-                if (isSteppingOnPad)
+                if (isReachingMiddle)
                 {
                     _stepOnPadTimer += Time.deltaTime;
 
-                    // Tactile visual charge feedback when Batman steps onto the pad
+                    // Tactile visual charge feedback when Batman reaches the center
                     if (_beaconLight != null)
                     {
-                        _beaconLight.intensity = 4.5f + Mathf.PingPong(Time.time * 8f, 1.5f);
+                        _beaconLight.intensity = 5.5f + Mathf.PingPong(Time.time * 10f, 2.0f);
                     }
                     if (_skyBeam != null)
                     {
-                        _skyBeam.transform.Rotate(Vector3.up, 90f * Time.deltaTime, Space.Self);
+                        _skyBeam.transform.Rotate(Vector3.up, 120f * Time.deltaTime, Space.Self);
                     }
 
-                    // Deliberate step confirmation: must be standing on the pad for 0.35s to complete extraction
-                    if (_stepOnPadTimer >= 0.35f)
+                    // Deliberate confirmation: standing in the middle of the pad completes extraction
+                    if (_stepOnPadTimer >= 0.25f)
                     {
                         CompleteExtraction();
                     }

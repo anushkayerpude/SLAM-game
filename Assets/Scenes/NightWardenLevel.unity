@@ -7246,7 +7246,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ebdef6e856ce94f65916ceb2a38345b3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NightWarden.Objectives.ExtractionPoint
-  extractRadius: 2.9
+  extractRadius: 0.85
 --- !u!23 &829351823
 MeshRenderer:
   m_ObjectHideFlags: 0

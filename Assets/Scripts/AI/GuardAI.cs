@@ -98,15 +98,15 @@ namespace NightWarden.AI
             {
                 case GameDifficulty.Easy:
                     // Easy: Casual Roaming — Phantoms NEVER actively chase or hunt Batman!
-                    // Only direct physical collision (< 1.5m) catches Batman. Relaxed, wide exploration.
+                    // Ghosts will just roam around peacefully. Only touching them (< 1.5m) causes defeat.
                     _canInitiateChase = false;
-                    patrolSpeed = 1.4f;
-                    investigateSpeed = 1.6f;
-                    chaseSpeed = 2.0f;
-                    visionRange = 6.0f;
-                    visionFov = 45f;
-                    detectionTimeToChase = 9999f;
-                    hearingThreshold = 0.50f;
+                    patrolSpeed = 1.3f;
+                    investigateSpeed = 1.5f;
+                    chaseSpeed = 1.8f;
+                    visionRange = 5.0f;
+                    visionFov = 40f;
+                    detectionTimeToChase = 99999f;
+                    hearingThreshold = 0.60f;
                     _currentSanctuaryRadius = 9.0f; // Huge safe perimeter around bombs
                     _currentEscapeDistance = 6.0f;
                     _currentLostSightBreakTime = 0.5f;
@@ -117,43 +117,43 @@ namespace NightWarden.AI
                     break;
 
                 case GameDifficulty.Medium:
-                    // Medium: Tactical Stalker — Ghosts stalk on sight & chase!
-                    // Batman must sprint (6.4m/s) and turn corners or reach 6.0m bomb sanctuary.
+                    // Medium: Tactical Stalker — Mildly tricky (less tricky than Hard).
+                    // Ghosts stalk and chase on sight (10.5m), but have 4.5m bomb sanctuary to disengage.
                     _canInitiateChase = true;
-                    patrolSpeed = 2.1f;
-                    investigateSpeed = 2.5f;
-                    chaseSpeed = 3.1f; // Player walks 3.6, sprints 6.4 - player must sprint to outrun
-                    visionRange = 11.0f;
-                    visionFov = 70f;
-                    detectionTimeToChase = 1.6f;
-                    hearingThreshold = 0.16f;
-                    _currentSanctuaryRadius = 6.0f;
-                    _currentEscapeDistance = 13.5f;
-                    _currentLostSightBreakTime = 1.5f;
-                    _currentFleeCooldownDuration = 3.0f;
-                    _currentBombOrbitMin = 11.0f;
-                    _currentBombOrbitMax = 15.0f;
-                    instantKillRange = 1.6f;
+                    patrolSpeed = 2.0f;
+                    investigateSpeed = 2.3f;
+                    chaseSpeed = 2.85f; // Player walks 3.6, sprints 6.4 - player easily outruns them by sprinting
+                    visionRange = 10.5f;
+                    visionFov = 65f;
+                    detectionTimeToChase = 1.8f;
+                    hearingThreshold = 0.20f;
+                    _currentSanctuaryRadius = 4.5f; // Safe 4.5m sanctuary near bomb to disengage ghosts
+                    _currentEscapeDistance = 12.0f;
+                    _currentLostSightBreakTime = 1.4f;
+                    _currentFleeCooldownDuration = 3.5f;
+                    _currentBombOrbitMin = 9.0f;
+                    _currentBombOrbitMax = 14.0f;
+                    instantKillRange = 1.55f;
                     break;
 
                 case GameDifficulty.Hard:
-                    // Hard: Corridor Siege — Ghosts guard tight chokepoints, hear running footsteps,
-                    // and chase aggressively at 3.85m/s with 0.85s detection! Defusal remains 100% immune.
+                    // Hard: Tricky Corridor Siege — Ghosts come at Batman near the bomb!
+                    // 0m proximity sanctuary (no free shield near bomb). ONLY safe while diffusing!
                     _canInitiateChase = true;
-                    patrolSpeed = 2.6f;
-                    investigateSpeed = 3.2f;
-                    chaseSpeed = 3.85f; // Fast, pressuring pursuit! Must sprint or drop smoke
-                    visionRange = 15.5f;
-                    visionFov = 85f;
-                    detectionTimeToChase = 0.85f; // Snappy alert in under 1 second!
-                    hearingThreshold = 0.08f;  // Sharp hearing: running alerts corridor guards
-                    _currentSanctuaryRadius = 3.2f; // Tight bomb pedestal sanctuary
-                    _currentEscapeDistance = 18.0f;
-                    _currentLostSightBreakTime = 2.4f;
+                    patrolSpeed = 2.5f;
+                    investigateSpeed = 3.0f;
+                    chaseSpeed = 3.65f; // Fast, pressuring pursuit! Must sprint or drop smoke
+                    visionRange = 14.5f;
+                    visionFov = 80f;
+                    detectionTimeToChase = 0.90f; // Snappy alert in under 1 second!
+                    hearingThreshold = 0.10f;  // Sharp hearing: running alerts corridor guards
+                    _currentSanctuaryRadius = 0.0f; // NO proximity sanctuary: ghosts come at you near bomb!
+                    _currentEscapeDistance = 17.0f;
+                    _currentLostSightBreakTime = 2.2f;
                     _currentFleeCooldownDuration = 1.5f;
-                    _currentBombOrbitMin = 5.5f;  // Tight chokepoint orbit - paces directly in front of corridors!
-                    _currentBombOrbitMax = 9.0f;
-                    instantKillRange = 1.65f;
+                    _currentBombOrbitMin = 3.0f;  // Paces right near bomb stands and corridor mouths!
+                    _currentBombOrbitMax = 7.0f;
+                    instantKillRange = 1.6f;
                     break;
             }
 
@@ -397,8 +397,8 @@ namespace NightWarden.AI
                 _fleeCooldownTimer -= Time.deltaTime;
             }
 
-            // Bomb Sanctuary Repulsion: Keep ghosts OUT of the inner bomb perimeter
-            if (assignedBomb != null && !assignedBomb.IsDefused)
+            // Bomb Sanctuary Repulsion: Keep ghosts OUT of the inner bomb perimeter in Easy & Medium
+            if (assignedBomb != null && !assignedBomb.IsDefused && _currentDifficulty != GameDifficulty.Hard && _currentSanctuaryRadius > 0.5f)
             {
                 float distGhostToBomb = Vector3.Distance(transform.position, assignedBomb.transform.position);
                 if (distGhostToBomb < _currentSanctuaryRadius + 0.5f)
@@ -522,10 +522,26 @@ namespace NightWarden.AI
         public bool IsPlayerSafe()
         {
             if (_playerTransform == null) return false;
-            // 1. Defusing bomb or in interaction range
+
+            // 1. Defusing bomb: ALWAYS immune across all difficulty levels!
+            // User requirement: "the ghosts should come at me near the bomb but not while diffusing it"
             if (IsPlayerDefusing()) return true;
-            // 2. Inside the safe perimeter of any active bomb (sanctuary)
-            if (IsPlayerInBombSanctuary(_playerTransform, _currentSanctuaryRadius)) return true;
+
+            // 2. Proximity Sanctuary check based on difficulty:
+            if (_currentDifficulty == GameDifficulty.Hard)
+            {
+                // In HARD mode: ZERO proximity sanctuary! Ghosts come at Batman even near the bomb!
+                // Only actively holding defusal triggers safety.
+            }
+            else
+            {
+                // In EASY and MEDIUM: being inside the safe perimeter disengages ghosts
+                if (_currentSanctuaryRadius > 0.5f && IsPlayerInBombSanctuary(_playerTransform, _currentSanctuaryRadius))
+                {
+                    return true;
+                }
+            }
+
             // 3. Respawn grace period
             if (ThirdPersonPlayerController.Instance != null && ThirdPersonPlayerController.Instance.HasRespawnGracePeriod) return true;
             return false;
@@ -535,25 +551,29 @@ namespace NightWarden.AI
         {
             if (_playerTransform == null) return false;
 
+            // Check if any active bomb is being defused
+            if (NightWarden.Objectives.BombObjective.IsAnyBombBeingDefused) return true;
+
             bool defuseHeld = WardenInput.GetDefuseHeld();
+            if (!defuseHeld) return false;
 
             if (assignedBomb != null && !assignedBomb.IsDefused)
             {
-                if (assignedBomb.IsPlayerInRange || Vector3.Distance(_playerTransform.position, assignedBomb.transform.position) <= 4.5f)
+                if (assignedBomb.IsPlayerInRange || Vector3.Distance(_playerTransform.position, assignedBomb.transform.position) <= 4.2f)
                 {
-                    if (defuseHeld) return true;
+                    return true;
                 }
             }
 
-            var bombs = BombObjective.AllBombs;
+            var bombs = NightWarden.Objectives.BombObjective.AllBombs;
             for (int i = 0; i < bombs.Count; i++)
             {
                 var b = bombs[i];
                 if (b != null && !b.IsDefused)
                 {
-                    if (b.IsPlayerInRange || Vector3.Distance(_playerTransform.position, b.transform.position) <= 4.5f)
+                    if (b.IsPlayerInRange || Vector3.Distance(_playerTransform.position, b.transform.position) <= 4.2f)
                     {
-                        if (defuseHeld) return true;
+                        return true;
                     }
                 }
             }

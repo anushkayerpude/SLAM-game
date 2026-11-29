@@ -201,7 +201,7 @@ namespace NightWarden.UI
                 }
                 else if (GameManager.Instance != null && GameManager.Instance.AreAllBombsDefused)
                 {
-                    promptText.text = "★ ALL BOMBS DEFUSED — STEP ON THE GREEN EXTRACTION PAD TO WIN ★";
+                    promptText.text = "★ ALL BOMBS DEFUSED — REACH THE MIDDLE OF THE GREEN EXTRACTION PAD TO FINISH ★";
                     promptText.color = new Color(0.25f, 1.0f, 0.55f, 1.0f);
                     promptText.gameObject.SetActive(true);
                 }
