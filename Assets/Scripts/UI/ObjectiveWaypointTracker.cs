@@ -255,10 +255,12 @@ namespace NightWarden.UI
         {
             if (_respawnAlertTimer > 0f)
             {
-                float width = 480f;
-                float height = 40f;
+                float width = 640f;
+                float height = 44f;
                 Rect rect = new Rect((Screen.width - width) * 0.5f, 175f, width, height);
-                GUI.Box(rect, "✨ RESPAWNED AT SAFE STREET CHECKPOINT", _bannerStyle);
+                int defused = GameManager.Instance != null ? GameManager.Instance.BombsDefused : 0;
+                int total = GameManager.Instance != null ? GameManager.Instance.TotalBombs : 5;
+                GUI.Box(rect, $"⚡ RESPAWNED AT SECTOR CHECKPOINT • BOMBS PRESERVED ({defused}/{total})", _bannerStyle);
             }
         }
 

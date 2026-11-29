@@ -14,8 +14,8 @@ namespace NightWarden.Objectives
     public class BombObjective : MonoBehaviour
     {
         [Header("Defusal Settings")]
-        [SerializeField] private float defuseTimeRequired = 2.2f;
-        [SerializeField] private float interactionRange = 3.5f;
+        [SerializeField] private float defuseTimeRequired = 1.4f;
+        [SerializeField] private float interactionRange = 4.2f;
 
         [Header("Audio & Visual Feedback")]
         [SerializeField] private AudioSource audioSource;

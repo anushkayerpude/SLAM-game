@@ -33,16 +33,17 @@ namespace NightWarden.AI
 
         [Header("Investigation & Chase")]
         [SerializeField] private float investigateSpeed = 3.2f;
-        [SerializeField] private float chaseSpeed = 4.4f; // Threatening spectral stalk pace (faster than walk 3.6m/s, outrunnable by sprint 6.4m/s)
+        [SerializeField] private float chaseSpeed = 3.8f; // Threatening spectral stalk pace (walk 3.6m/s, sprint 6.4m/s)
         [SerializeField] private float searchDuration = 5.0f;
         [SerializeField] private float hearingThreshold = 0.20f;
-        [SerializeField] private float instantKillRange = 2.2f; // Lethal pass-by radius: touching or passing by kills instantly
+        [SerializeField] private float instantKillRange = 1.6f; // Lethal contact radius (fair proximity threshold)
 
         [Header("Bomb Haunting Behavior")]
         [SerializeField] private BombObjective assignedBomb;
-        [SerializeField] private float bombHauntRadius = 6.5f;
-        [SerializeField] private float bombDetectRange = 10.5f;
+        [SerializeField] private float bombHauntRadius = 9.5f; // Wider orbital perimeter around bomb giving player sneaking windows
+        [SerializeField] private float bombDetectRange = 7.5f; // Standing detection range (reduced to 4.5m when crouched)
         private float _bombOrbitAngle = 0f;
+        private float _defuseAlertTimer = 0f;
 
         [Header("Vision & Detection Grace Period")]
         [SerializeField] private float visionRange = 12f;
@@ -289,20 +290,37 @@ namespace NightWarden.AI
             UpdateFlashlightColor();
 
             // Active Bomb Haunting & Defensive Chase:
-            // Ghosts vigilantly guard active bombs, stalking players who enter the bomb perimeter
+            // Ghosts vigilantly guard active bombs, but stealthy crouched Batman can sneak in
             UpdateAssignedBomb();
             if (assignedBomb != null && !assignedBomb.IsDefused && !_isStunned && !_isEliminated)
             {
                 float playerDistToBomb = _playerTransform != null ? Vector3.Distance(_playerTransform.position, assignedBomb.transform.position) : 999f;
                 bool isDefusing = assignedBomb.IsPlayerInRange && WardenInput.GetDefuseHeld();
+                bool isCrouched = ThirdPersonPlayerController.Instance != null && ThirdPersonPlayerController.Instance.IsCrouching;
 
-                // Player approached bomb or began defusing -> ghost begins relentless stalking chase!
-                if (playerDistToBomb <= bombDetectRange || isDefusing)
+                // Stealth Advantage: Crouching reduces detection radius to 4.5m around bomb
+                float effectiveDetectDist = isCrouched ? 4.5f : bombDetectRange;
+
+                if (isDefusing)
                 {
-                    if (currentState != GuardState.Chase)
+                    _defuseAlertTimer += Time.deltaTime;
+                    // Defusing alerts ghost after 0.75s grace delay
+                    if (_defuseAlertTimer >= 0.75f && currentState != GuardState.Chase)
                     {
                         _detectionProgress = 1.0f;
                         TransitionTo(GuardState.Chase);
+                    }
+                }
+                else
+                {
+                    _defuseAlertTimer = 0f;
+                    if (playerDistToBomb <= effectiveDetectDist)
+                    {
+                        if (currentState != GuardState.Chase)
+                        {
+                            _detectionProgress = 1.0f;
+                            TransitionTo(GuardState.Chase);
+                        }
                     }
                 }
             }
@@ -323,8 +341,8 @@ namespace NightWarden.AI
                     break;
             }
 
-            // Instant Lethal Pass-By Kill:
-            // If an active ghost passes by or touches Batman in ANY state (Patrol, Chase, Investigate, Search), kill instantly!
+            // Ghost Proximity Detection:
+            // Passing within instantKillRange catches Batman and respawns him at a nearby safe checkpoint
             CheckInstantLethalPassBy();
         }
 
@@ -334,17 +352,28 @@ namespace NightWarden.AI
             if (_playerTransform == null || GameManager.Instance == null) return;
             if (GameManager.Instance.CurrentState != GameState.Playing) return;
 
+            // Invulnerability grace period on respawn
+            if (ThirdPersonPlayerController.Instance != null && ThirdPersonPlayerController.Instance.HasRespawnGracePeriod)
+            {
+                return;
+            }
+
             float dist = Vector3.Distance(transform.position, _playerTransform.position);
             if (dist <= instantKillRange)
             {
-                TriggerInstantKill();
+                TriggerGhostCatch();
             }
         }
 
-        private void TriggerInstantKill()
+        private void TriggerGhostCatch()
         {
             if (_isEliminated || _isStunned) return;
             if (GameManager.Instance == null || GameManager.Instance.CurrentState != GameState.Playing) return;
+
+            if (ThirdPersonPlayerController.Instance != null && ThirdPersonPlayerController.Instance.HasRespawnGracePeriod)
+            {
+                return;
+            }
 
             // Flash deep lethal crimson aura
             if (_flashlight != null)
@@ -358,20 +387,37 @@ namespace NightWarden.AI
                 audioSource.PlayOneShot(alertSound, 1.0f);
             }
 
-            // Immediately defeat player and reset back to starting spawn point
-            if (ThirdPersonPlayerController.Instance != null)
+            // Stun this ghost and push back so it doesn't immediately re-catch
+            StunGuard(stunDuration);
+
+            // Disengage all chasing ghosts
+            var allGuards = FindObjectsByType<GuardAI>();
+            foreach (var g in allGuards)
             {
-                ThirdPersonPlayerController.Instance.Respawn();
+                if (g != null && g != this && g.CurrentState == GuardState.Chase)
+                {
+                    g.TransitionTo(GuardState.Search);
+                }
             }
 
-            GameManager.Instance.TriggerGameOver("A spectral ghost passed right through you! You were killed instantly.");
+            // Find nearest safe sector checkpoint
+            Vector3 playerPos = _playerTransform != null ? _playerTransform.position : transform.position;
+            Vector3 safeCheckpoint = GameManager.Instance.GetSafeRespawnPosition(playerPos);
+
+            // Respawn Batman at safe checkpoint nearby (ALL BOMBS REMAIN DEFUSED!)
+            if (ThirdPersonPlayerController.Instance != null)
+            {
+                ThirdPersonPlayerController.Instance.RespawnAtCheckpoint(safeCheckpoint);
+            }
+
+            GameManager.Instance.OnPlayerDefeatedAndRespawned(safeCheckpoint);
         }
 
         private void OnTriggerEnter(Collider other)
         {
             if (other.CompareTag("Player"))
             {
-                TriggerInstantKill();
+                TriggerGhostCatch();
             }
         }
 
@@ -379,7 +425,7 @@ namespace NightWarden.AI
         {
             if (collision.gameObject.CompareTag("Player"))
             {
-                TriggerInstantKill();
+                TriggerGhostCatch();
             }
         }
 

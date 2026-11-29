@@ -3405,13 +3405,13 @@ MonoBehaviour:
   patrolSpeed: 2.2
   waitTimeAtWaypoint: 3
   investigateSpeed: 3.2
-  chaseSpeed: 4.4
+  chaseSpeed: 3.8
   searchDuration: 5
   hearingThreshold: 0.2
-  instantKillRange: 2.2
+  instantKillRange: 1.6
   assignedBomb: {fileID: 1469304144}
-  bombHauntRadius: 6.5
-  bombDetectRange: 11
+  bombHauntRadius: 9.5
+  bombDetectRange: 7.5
   visionRange: 12
   visionFov: 75
   visionObstacleLayers:
@@ -6431,8 +6431,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7a7a9b06c73cf4502afdb1644d4521ce, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NightWarden.Objectives.BombObjective
-  defuseTimeRequired: 2.2
-  interactionRange: 3.5
+  defuseTimeRequired: 1.4
+  interactionRange: 4.2
   audioSource: {fileID: 0}
   defusedSound: {fileID: 0}
   hazardLight: {fileID: 0}
@@ -7847,8 +7847,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7a7a9b06c73cf4502afdb1644d4521ce, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NightWarden.Objectives.BombObjective
-  defuseTimeRequired: 2.2
-  interactionRange: 3.5
+  defuseTimeRequired: 1.4
+  interactionRange: 4.2
   audioSource: {fileID: 0}
   defusedSound: {fileID: 0}
   hazardLight: {fileID: 0}
@@ -8151,13 +8151,13 @@ MonoBehaviour:
   patrolSpeed: 2.2
   waitTimeAtWaypoint: 3
   investigateSpeed: 3.2
-  chaseSpeed: 4.4
+  chaseSpeed: 3.8
   searchDuration: 5
   hearingThreshold: 0.2
-  instantKillRange: 2.2
+  instantKillRange: 1.6
   assignedBomb: {fileID: 935810385}
-  bombHauntRadius: 6.5
-  bombDetectRange: 11
+  bombHauntRadius: 9.5
+  bombDetectRange: 7.5
   visionRange: 12
   visionFov: 75
   visionObstacleLayers:
@@ -11978,13 +11978,13 @@ MonoBehaviour:
   patrolSpeed: 2.2
   waitTimeAtWaypoint: 3
   investigateSpeed: 3.2
-  chaseSpeed: 4.4
+  chaseSpeed: 3.8
   searchDuration: 5
   hearingThreshold: 0.2
-  instantKillRange: 2.2
+  instantKillRange: 1.6
   assignedBomb: {fileID: 1148227620}
-  bombHauntRadius: 6.5
-  bombDetectRange: 11
+  bombHauntRadius: 9.5
+  bombDetectRange: 7.5
   visionRange: 12
   visionFov: 75
   visionObstacleLayers:
@@ -12380,8 +12380,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7a7a9b06c73cf4502afdb1644d4521ce, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NightWarden.Objectives.BombObjective
-  defuseTimeRequired: 2.2
-  interactionRange: 3.5
+  defuseTimeRequired: 1.4
+  interactionRange: 4.2
   audioSource: {fileID: 0}
   defusedSound: {fileID: 0}
   hazardLight: {fileID: 0}
@@ -16421,8 +16421,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7a7a9b06c73cf4502afdb1644d4521ce, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NightWarden.Objectives.BombObjective
-  defuseTimeRequired: 2.2
-  interactionRange: 3.5
+  defuseTimeRequired: 1.4
+  interactionRange: 4.2
   audioSource: {fileID: 0}
   defusedSound: {fileID: 0}
   hazardLight: {fileID: 0}
@@ -17325,13 +17325,13 @@ MonoBehaviour:
   patrolSpeed: 2.2
   waitTimeAtWaypoint: 3
   investigateSpeed: 3.2
-  chaseSpeed: 4.4
+  chaseSpeed: 3.8
   searchDuration: 5
   hearingThreshold: 0.2
-  instantKillRange: 2.2
+  instantKillRange: 1.6
   assignedBomb: {fileID: 1591677935}
-  bombHauntRadius: 6.5
-  bombDetectRange: 11
+  bombHauntRadius: 9.5
+  bombDetectRange: 7.5
   visionRange: 12
   visionFov: 75
   visionObstacleLayers:
@@ -17810,8 +17810,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7a7a9b06c73cf4502afdb1644d4521ce, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NightWarden.Objectives.BombObjective
-  defuseTimeRequired: 2.2
-  interactionRange: 3.5
+  defuseTimeRequired: 1.4
+  interactionRange: 4.2
   audioSource: {fileID: 0}
   defusedSound: {fileID: 0}
   hazardLight: {fileID: 0}
@@ -22437,13 +22437,13 @@ MonoBehaviour:
   patrolSpeed: 2.2
   waitTimeAtWaypoint: 3
   investigateSpeed: 3.2
-  chaseSpeed: 4.4
+  chaseSpeed: 3.8
   searchDuration: 5
   hearingThreshold: 0.2
-  instantKillRange: 2.2
+  instantKillRange: 1.6
   assignedBomb: {fileID: 781097448}
-  bombHauntRadius: 6.5
-  bombDetectRange: 11
+  bombHauntRadius: 9.5
+  bombDetectRange: 7.5
   visionRange: 12
   visionFov: 75
   visionObstacleLayers:

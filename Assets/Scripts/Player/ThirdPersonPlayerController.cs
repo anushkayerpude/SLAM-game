@@ -39,6 +39,7 @@ namespace NightWarden.Player
         private Vector3 _velocity;
         private bool _isCrouching = false;
         private float _stepTimer = 0f;
+        private float _respawnGraceTimer = 0f;
 
         public static ThirdPersonPlayerController Instance { get; private set; }
         public static event System.Action OnPlayerRespawned;
@@ -46,6 +47,7 @@ namespace NightWarden.Player
         public bool IsSprinting { get; private set; }
         public float CurrentSpeed { get; private set; }
         public bool IsGrounded => _controller.isGrounded;
+        public bool HasRespawnGracePeriod => _respawnGraceTimer > 0f;
 
         private void Awake()
         {
@@ -66,6 +68,8 @@ namespace NightWarden.Player
 
         private void Update()
         {
+            if (_respawnGraceTimer > 0f) _respawnGraceTimer -= Time.deltaTime;
+
             if (GameManager.Instance != null && GameManager.Instance.CurrentState != GameState.Playing)
             {
                 CurrentSpeed = 0f;
@@ -108,8 +112,14 @@ namespace NightWarden.Player
                 transform.position = target;
             }
 
+            _respawnGraceTimer = 4.0f; // 4 seconds of ghost camouflage grace
             OnPlayerRespawned?.Invoke();
-            Debug.Log($"<color=#00ff88><b>[Night Warden]</b> Player respawned at {target}!</color>");
+            Debug.Log($"<color=#00ff88><b>[Night Warden]</b> Player respawned at safe checkpoint {target}!</color>");
+        }
+
+        public void RespawnAtCheckpoint(Vector3 checkpointPos)
+        {
+            Respawn(checkpointPos);
         }
 
         private void HandleCrouch()

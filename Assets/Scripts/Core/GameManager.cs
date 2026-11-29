@@ -152,16 +152,89 @@ namespace NightWarden.Core
             OnGameStateChanged?.Invoke(currentState);
         }
 
+        private Vector3 _latestCheckpoint = new Vector3(0f, 1.0f, -28f);
+        public Vector3 LatestCheckpoint => _latestCheckpoint;
+
         public void OnBombDefused(BombObjective bomb)
         {
             if (bomb != null && !_defusedBombs.Add(bomb)) return;
             _bombsDefusedCount = Mathf.Min(totalBombsRequired, _bombsDefusedCount + 1);
             OnBombProgressChanged?.Invoke(_bombsDefusedCount, totalBombsRequired);
 
+            if (bomb != null)
+            {
+                _latestCheckpoint = bomb.transform.position + Vector3.up * 0.5f;
+            }
+
             if (_bombsDefusedCount >= totalBombsRequired)
             {
                 ActivateExtraction();
             }
+        }
+
+        public Vector3 GetSafeRespawnPosition(Vector3 playerPos)
+        {
+            // If any bombs have been defused, respawn near the closest defused bomb (guaranteed ghost-free!):
+            if (_defusedBombs.Count > 0)
+            {
+                BombObjective closestDefused = null;
+                float closestDist = float.MaxValue;
+                foreach (var b in _defusedBombs)
+                {
+                    if (b == null) continue;
+                    float d = Vector3.Distance(playerPos, b.transform.position);
+                    if (d < closestDist)
+                    {
+                        closestDist = d;
+                        closestDefused = b;
+                    }
+                }
+
+                if (closestDefused != null)
+                {
+                    Vector3 candidate = closestDefused.transform.position + new Vector3(2.5f, 0f, -2.5f);
+                    if (UnityEngine.AI.NavMesh.SamplePosition(candidate, out UnityEngine.AI.NavMeshHit hit, 5.0f, UnityEngine.AI.NavMesh.AllAreas))
+                    {
+                        return hit.position + Vector3.up * 0.5f;
+                    }
+                    return closestDefused.transform.position + Vector3.up * 0.5f;
+                }
+            }
+
+            // If no bombs defused yet, choose the closest safe sector checkpoint to where player got caught:
+            Vector3[] sectorCheckpoints = new Vector3[]
+            {
+                new Vector3(0f, 1.0f, -28f),   // Main Street approach
+                new Vector3(-16f, 1.0f, -24f), // West Alley entrance
+                new Vector3(14f, 1.0f, -20f),  // East Docks entrance
+                new Vector3(0f, 1.0f, 2f),     // Warehouse South entrance
+                new Vector3(0f, 1.0f, 24f),    // Warehouse North entrance
+            };
+
+            Vector3 bestCheckpoint = sectorCheckpoints[0];
+            float bestDist = float.MaxValue;
+            foreach (var cp in sectorCheckpoints)
+            {
+                float d = Vector3.Distance(playerPos, cp);
+                if (d < bestDist)
+                {
+                    bestDist = d;
+                    bestCheckpoint = cp;
+                }
+            }
+
+            if (UnityEngine.AI.NavMesh.SamplePosition(bestCheckpoint, out UnityEngine.AI.NavMeshHit scHit, 5.0f, UnityEngine.AI.NavMesh.AllAreas))
+            {
+                return scHit.position + Vector3.up * 0.5f;
+            }
+
+            return bestCheckpoint;
+        }
+
+        public void OnPlayerDefeatedAndRespawned(Vector3 checkpoint)
+        {
+            _latestCheckpoint = checkpoint;
+            Debug.Log($"<color=#00e5ff><b>[GameManager]</b> Player safely respawned at sector checkpoint {checkpoint}. Bombs preserved: {_bombsDefusedCount}/{totalBombsRequired}.</color>");
         }
 
         private void ActivateExtraction()
