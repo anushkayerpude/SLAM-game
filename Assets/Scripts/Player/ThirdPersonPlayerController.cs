@@ -135,6 +135,11 @@ namespace NightWarden.Player
             Respawn(checkpointPos);
         }
 
+        public void GrantStealthGrace(float seconds)
+        {
+            _respawnGraceTimer = Mathf.Max(_respawnGraceTimer, seconds);
+        }
+
         private void HandleCrouch()
         {
             if (WardenInput.GetCrouchDown())

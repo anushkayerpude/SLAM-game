@@ -58,16 +58,46 @@ namespace NightWarden.Objectives
             _allBombs.Remove(this);
         }
 
+        private void OnDestroy()
+        {
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.OnDifficultyChanged -= ApplyDifficulty;
+            }
+        }
+
         public void Configure(float timeRequired, float range)
         {
             defuseTimeRequired = timeRequired;
             interactionRange = range;
         }
 
+        public void ApplyDifficulty(GameDifficulty difficulty)
+        {
+            switch (difficulty)
+            {
+                case GameDifficulty.Easy:
+                    defuseTimeRequired = 1.0f;
+                    break;
+                case GameDifficulty.Medium:
+                    defuseTimeRequired = 1.5f;
+                    break;
+                case GameDifficulty.Hard:
+                    defuseTimeRequired = 2.2f;
+                    break;
+            }
+        }
+
         private void Start()
         {
             var player = GameObject.FindWithTag("Player");
             if (player != null) _playerTransform = player.transform;
+
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.OnDifficultyChanged += ApplyDifficulty;
+                ApplyDifficulty(GameManager.Instance.CurrentDifficulty);
+            }
 
             if (audioSource == null) audioSource = GetComponent<AudioSource>();
             if (audioSource == null)

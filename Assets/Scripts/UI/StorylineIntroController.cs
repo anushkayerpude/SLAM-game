@@ -62,9 +62,14 @@ namespace NightWarden.UI
         private bool _isShowingCreditsScreen = false;
         private bool _enterPressedOnCredits = false;
 
+        // Scene-reload Skip Flags
+        public static bool SkipToDifficultyOnNextStart { get; set; } = false;
+        public static bool SkipToPlayingOnNextStart { get; set; } = false;
+
         // Cinematic Intro Master Control
         private Coroutine _introMasterCoroutine;
         private bool _skipCurrentSlideRequested = false;
+        private bool _introInitializedForCurrentState = false;
 
         // Difficulty Screen Handles
         private GameObject _difficultyCardObj;
@@ -77,6 +82,7 @@ namespace NightWarden.UI
         private Image[] _difficultyBtnImgs = new Image[3];
         private Text[] _difficultyBtnTexts = new Text[3];
         private Color[] _difficultyBadgeColors = new Color[3];
+        private Color[] _difficultyBtnBaseColors = new Color[3];
 
         // UI Handles
         private GameObject _canvasObj;
@@ -533,20 +539,18 @@ namespace NightWarden.UI
 
             // Giant Main Game Title — Big, bold, commanding (font size 88)
             var mainTitle = CreateLabel(centerBox.transform, "BATMAN: GOTHAM CITY", font, 88, FontStyle.Bold,
-                ColBlushCream, new Vector2(0f, 65f), new Vector2(1280f, 110f));
+                ColBlushCream, new Vector2(0f, 60f), new Vector2(1280f, 110f));
             var titleShadow = mainTitle.gameObject.AddComponent<Shadow>();
             titleShadow.effectColor = new Color(0.08f, 0.02f, 0.05f, 0.95f);
             titleShadow.effectDistance = new Vector2(3.5f, -3.5f);
 
-            // Middle Lines (Squiggle + Accent Line) in bottom line colour (more nudish shade of magenta)
+            // Top Two Lines (double hand-drawn squiggle) in exact bottom-line nudish magenta colour (#B8738A); bottom line removed
             if (_sprDoodleSquiggle != null)
             {
                 CreateImage(centerBox.transform, "TitleDoodleSquiggle", _sprDoodleSquiggle,
-                    ColNudishMagenta,
-                    new Vector2(0f, 16f), new Vector2(640f, 22f));
+                    Color.white,
+                    new Vector2(0f, 8f), new Vector2(640f, 24f));
             }
-            CreateBar(centerBox.transform, new Vector2(0f, 2f), new Vector2(600f, 1.8f),
-                new Color(ColNudishMagenta.r, ColNudishMagenta.g, ColNudishMagenta.b, 0.70f));
 
             // Glowing Cinematic Subtitle
             var subTitle = CreateLabel(centerBox.transform, "— S A V E   T H E   W O R L D —", font, 26, FontStyle.Bold,
@@ -555,7 +559,7 @@ namespace NightWarden.UI
             subShadow.effectColor = new Color(0.08f, 0.02f, 0.05f, 0.85f);
             subShadow.effectDistance = new Vector2(2f, -2f);
 
-            // Pure, uncluttered cinematic title card (automatic fade in/out, bottom line removed)
+            // Pure, uncluttered cinematic title card (just 2 middle lines, no bottom line)
             return titleObj;
         }
 
@@ -736,21 +740,21 @@ namespace NightWarden.UI
             Vector2 colSize = new Vector2(310f, 340f);
 
             // 1. EASY
-            string easyBullets = "• Ghosts just roam around — they NEVER come at you!\n• Only direct touch (<1.5m) causes defeat\n• Massive 9.0m safe bomb sanctuary\n• Relaxed 10-minute countdown (4 Pellets)\n• Reach middle of extraction pad to win";
+            string easyBullets = "• 5 slow roaming ghosts — NEVER come at you!\n• Huge 9.0m safe sanctuary around bombs\n• Fast 1.0s bomb defusal & 1.0s sonar pulse\n• Relaxed 10-minute clock (4 Smoke Pellets)\n• Reach middle of extraction pad to win";
             _difficultyColumns[0] = CreateDifficultyOptionCard(diffObj.transform, 0, "EASY", "CASUAL ROAMING", easyBullets, font,
                 new Vector2(-340f, -25f), colSize,
                 new Color(0.28f, 0.92f, 0.70f), new Color(0.16f, 0.50f, 0.36f, 1f), new Color(0.24f, 0.68f, 0.48f, 1f),
                 () => { _focusedDifficultyIndex = 0; SelectDifficulty(NightWarden.Core.GameDifficulty.Easy); });
 
             // 2. MEDIUM
-            string medBullets = "• Mildly tricky: Ghosts chase on sight (10.5m)!\n• Moderate 2.85m/s pursuit — outrun by sprinting\n• Safe 4.5m bomb sanctuary + immune while defusing\n• Standard 8-minute countdown (3 Pellets)\n• Reach middle of extraction pad to win";
+            string medBullets = "• 5 stalking ghosts chase on sight (11.5m / 3.25m/s)\n• 4.5m bomb sanctuary + safe while defusing\n• Standard 1.5s bomb defusal & 1.6s sonar\n• 8-minute countdown (3 Smoke Pellets)\n• Reach middle of extraction pad to win";
             _difficultyColumns[1] = CreateDifficultyOptionCard(diffObj.transform, 1, "MEDIUM", "TACTICAL STALKER", medBullets, font,
                 new Vector2(0f, -25f), colSize,
                 new Color(0.98f, 0.78f, 0.28f), new Color(0.68f, 0.46f, 0.16f, 1f), new Color(0.88f, 0.58f, 0.20f, 1f),
                 () => { _focusedDifficultyIndex = 1; SelectDifficulty(NightWarden.Core.GameDifficulty.Medium); });
 
             // 3. HARD
-            string hardBullets = "• Tricky! Ghosts come at you near the bomb!\n• 0m bomb proximity shield: ONLY safe while diffusing!\n• Fast 3.65m/s pursuit; hears footsteps & alerts fast\n• Intense 5-minute countdown (1 Pellet)\n• Reach middle of extraction pad to win";
+            string hardBullets = "• 8 aggressive phantoms! Patrols corridors & bombs\n• Fast 4.55m/s pursuit — MUST Sprint to escape!\n• 0m bomb shield: ONLY safe while holding [E]!\n• 5-min clock (-15s/catch) • 1 Smoke • 2.2s defuse";
             _difficultyColumns[2] = CreateDifficultyOptionCard(diffObj.transform, 2, "HARD", "CORRIDOR SIEGE", hardBullets, font,
                 new Vector2(340f, -25f), colSize,
                 new Color(0.95f, 0.30f, 0.40f), new Color(0.70f, 0.18f, 0.26f, 1f), new Color(0.90f, 0.24f, 0.35f, 1f),
@@ -837,6 +841,7 @@ namespace NightWarden.UI
             {
                 _difficultyBtnTexts[index] = btnTxt;
                 _difficultyBtnImgs[index] = btnImg;
+                _difficultyBtnBaseColors[index] = btnColor;
             }
 
             return col;
@@ -870,10 +875,17 @@ namespace NightWarden.UI
                     string titleName = (i == 0) ? "EASY" : (i == 1 ? "MEDIUM" : "HARD");
                     _difficultyBtnTexts[i].text = isFocused ? ("▶ SELECT " + titleName + " ◀") : ("SELECT " + titleName + " ➔");
                 }
-                if (_difficultyBtnImgs[i] != null && isFocused)
+                if (_difficultyBtnImgs[i] != null)
                 {
-                    Color c = _difficultyBadgeColors[i];
-                    _difficultyBtnImgs[i].color = new Color(c.r * 0.75f, c.g * 0.75f, c.b * 0.75f, 1.0f);
+                    if (isFocused)
+                    {
+                        Color c = _difficultyBadgeColors[i];
+                        _difficultyBtnImgs[i].color = new Color(c.r * 0.75f, c.g * 0.75f, c.b * 0.75f, 1.0f);
+                    }
+                    else
+                    {
+                        _difficultyBtnImgs[i].color = _difficultyBtnBaseColors[i];
+                    }
                 }
             }
         }
@@ -1093,38 +1105,57 @@ namespace NightWarden.UI
                 _batEmblemRect.localScale = new Vector3(scale, scale, 1f);
             }
 
-            // Keyboard & Mouse Navigation
-            bool confirmPressed = Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetMouseButtonDown(0);
-            bool cancelPressed = Input.GetKeyDown(KeyCode.Escape);
+            // Keyboard & Mouse Navigation (separate keyboard confirm from mouse click so UI buttons are never hijacked)
+            bool keyboardConfirm = false;
+            bool mouseClick = false;
+            bool cancelPressed = false;
+            bool leftPressed = false;
+            bool rightPressed = false;
+            bool key1Pressed = false;
+            bool key2Pressed = false;
+            bool key3Pressed = false;
+
 #if ENABLE_INPUT_SYSTEM
             if (UnityEngine.InputSystem.Keyboard.current != null)
             {
-                if (UnityEngine.InputSystem.Keyboard.current.spaceKey.wasPressedThisFrame ||
-                    UnityEngine.InputSystem.Keyboard.current.enterKey.wasPressedThisFrame ||
-                    UnityEngine.InputSystem.Keyboard.current.numpadEnterKey.wasPressedThisFrame) confirmPressed = true;
-                if (UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame) cancelPressed = true;
+                var kb = UnityEngine.InputSystem.Keyboard.current;
+                if (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)
+                    keyboardConfirm = true;
+                if (kb.escapeKey.wasPressedThisFrame)
+                    cancelPressed = true;
+                if (kb.leftArrowKey.wasPressedThisFrame || kb.aKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame)
+                    leftPressed = true;
+                if (kb.rightArrowKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame || kb.sKey.wasPressedThisFrame)
+                    rightPressed = true;
+                if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame) key1Pressed = true;
+                if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame) key2Pressed = true;
+                if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame) key3Pressed = true;
+            }
+            if (UnityEngine.InputSystem.Mouse.current != null && UnityEngine.InputSystem.Mouse.current.leftButton.wasPressedThisFrame)
+            {
+                mouseClick = true;
             }
 #endif
+            try
+            {
+                if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
+                    keyboardConfirm = true;
+                if (Input.GetKeyDown(KeyCode.Escape))
+                    cancelPressed = true;
+                if (Input.GetMouseButtonDown(0))
+                    mouseClick = true;
+                if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.W))
+                    leftPressed = true;
+                if (Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.S))
+                    rightPressed = true;
+                if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1)) key1Pressed = true;
+                if (Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2)) key2Pressed = true;
+                if (Input.GetKeyDown(KeyCode.Alpha3) || Input.GetKeyDown(KeyCode.Keypad3)) key3Pressed = true;
+            }
+            catch { /* Ignore legacy input exception when Input System only is active */ }
 
             if (_isShowingDifficultyScreen && !_isLaunching)
             {
-                bool leftPressed = Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.W);
-                bool rightPressed = Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.S);
-#if ENABLE_INPUT_SYSTEM
-                if (UnityEngine.InputSystem.Keyboard.current != null)
-                {
-                    if (UnityEngine.InputSystem.Keyboard.current.leftArrowKey.wasPressedThisFrame ||
-                        UnityEngine.InputSystem.Keyboard.current.aKey.wasPressedThisFrame ||
-                        UnityEngine.InputSystem.Keyboard.current.upArrowKey.wasPressedThisFrame ||
-                        UnityEngine.InputSystem.Keyboard.current.wKey.wasPressedThisFrame) leftPressed = true;
-
-                    if (UnityEngine.InputSystem.Keyboard.current.rightArrowKey.wasPressedThisFrame ||
-                        UnityEngine.InputSystem.Keyboard.current.dKey.wasPressedThisFrame ||
-                        UnityEngine.InputSystem.Keyboard.current.downArrowKey.wasPressedThisFrame ||
-                        UnityEngine.InputSystem.Keyboard.current.sKey.wasPressedThisFrame) rightPressed = true;
-                }
-#endif
-
                 if (leftPressed)
                 {
                     int prevIndex = _focusedDifficultyIndex;
@@ -1145,25 +1176,25 @@ namespace NightWarden.UI
                         UpdateDifficultyFocusUI();
                     }
                 }
-                else if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1))
+                else if (key1Pressed)
                 {
                     _focusedDifficultyIndex = 0;
                     UpdateDifficultyFocusUI();
                     SelectDifficulty(NightWarden.Core.GameDifficulty.Easy);
                 }
-                else if (Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2))
+                else if (key2Pressed)
                 {
                     _focusedDifficultyIndex = 1;
                     UpdateDifficultyFocusUI();
                     SelectDifficulty(NightWarden.Core.GameDifficulty.Medium);
                 }
-                else if (Input.GetKeyDown(KeyCode.Alpha3) || Input.GetKeyDown(KeyCode.Keypad3))
+                else if (key3Pressed)
                 {
                     _focusedDifficultyIndex = 2;
                     UpdateDifficultyFocusUI();
                     SelectDifficulty(NightWarden.Core.GameDifficulty.Hard);
                 }
-                else if (confirmPressed)
+                else if (keyboardConfirm)
                 {
                     SelectDifficulty((NightWarden.Core.GameDifficulty)_focusedDifficultyIndex);
                 }
@@ -1174,14 +1205,12 @@ namespace NightWarden.UI
                 return;
             }
 
-            // If on Credits Screen, wait for player to press enter/space/click
+            // If on Credits Screen, keep prompt completely steady (no flicker) and wait for player to press enter/space/click
             if (_isShowingCreditsScreen)
             {
-                if (_creditsPromptLabel != null)
+                if (_creditsPromptLabel != null && _creditsPromptLabel.color != ColNudishMagenta)
                 {
-                    float pulse = 0.50f + 0.50f * Mathf.Sin(Time.unscaledTime * 4.5f);
-                    Color c = ColNudishMagenta;
-                    _creditsPromptLabel.color = new Color(c.r, c.g, c.b, pulse);
+                    _creditsPromptLabel.color = ColNudishMagenta;
                 }
 
                 if (cancelPressed)
@@ -1189,7 +1218,7 @@ namespace NightWarden.UI
                     _enterPressedOnCredits = true;
                     SkipToIntroBriefing();
                 }
-                else if (confirmPressed && !_enterPressedOnCredits)
+                else if ((keyboardConfirm || mouseClick) && !_enterPressedOnCredits)
                 {
                     PlayAudio(_pingClip);
                     _enterPressedOnCredits = true;
@@ -1204,14 +1233,14 @@ namespace NightWarden.UI
                 {
                     SkipToIntroBriefing();
                 }
-                else if (confirmPressed)
+                else if (keyboardConfirm || mouseClick)
                 {
                     _skipCurrentSlideRequested = true;
                 }
                 return;
             }
 
-            if (confirmPressed)
+            if (keyboardConfirm)
             {
                 OnPrimaryClicked();
             }
@@ -1224,6 +1253,23 @@ namespace NightWarden.UI
         public void ShowStoryIntro()
         {
             if (_canvasObj == null) BuildIntroUI();
+
+            // Guard against double-invocation on the same StoryIntro state entry
+            if (_introInitializedForCurrentState && _canvasObj.activeSelf) return;
+            _introInitializedForCurrentState = true;
+
+            if (SkipToPlayingOnNextStart)
+            {
+                SkipToPlayingOnNextStart = false;
+                SkipToDifficultyOnNextStart = false;
+                HideIntroImmediate();
+                if (GameManager.Instance != null)
+                {
+                    GameManager.Instance.SetDifficulty(GameManager.SelectedDifficulty);
+                    GameManager.Instance.SetGameState(GameState.Playing);
+                }
+                return;
+            }
 
             _canvasObj.SetActive(true);
             _canvasGroup.alpha = 1f;
@@ -1240,6 +1286,24 @@ namespace NightWarden.UI
             if (_titleScreenObj != null) _titleScreenObj.SetActive(false);
 
             if (_introMasterCoroutine != null) StopCoroutine(_introMasterCoroutine);
+
+            if (SkipToDifficultyOnNextStart)
+            {
+                SkipToDifficultyOnNextStart = false;
+                _isShowingDifficultyScreen = true;
+                _focusedDifficultyIndex = (int)(GameManager.Instance != null ? GameManager.Instance.CurrentDifficulty : GameDifficulty.Medium);
+                UpdateDifficultyFocusUI();
+                if (_difficultyCardObj != null)
+                {
+                    _difficultyCardObj.SetActive(true);
+                    if (_difficultyCanvasGroup != null)
+                    {
+                        StartCoroutine(FadeInRoutine(_difficultyCanvasGroup, 0.70f));
+                    }
+                }
+                return;
+            }
+
             _introMasterCoroutine = StartCoroutine(CinematicIntroMasterRoutine());
         }
 
@@ -1538,6 +1602,7 @@ namespace NightWarden.UI
             }
             else
             {
+                _introInitializedForCurrentState = false;
                 HideIntroImmediate();
             }
         }
@@ -1641,6 +1706,9 @@ namespace NightWarden.UI
             }
 
             var btn = btnObj.AddComponent<Button>();
+            var nav = btn.navigation;
+            nav.mode = Navigation.Mode.None;
+            btn.navigation = nav;
             var colors = btn.colors;
             colors.normalColor = Color.white;
             colors.highlightedColor = hoverColor;

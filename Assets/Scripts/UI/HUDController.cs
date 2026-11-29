@@ -78,6 +78,9 @@ namespace NightWarden.UI
         private Text _pauseDifficultyText;
         private Coroutine _victoryAnimCoroutine;
         private Coroutine _gameOverAnimCoroutine;
+        private Coroutine _pauseAnimCoroutine;
+        private bool _isRestarting = false;
+        private bool _isResuming = false;
 
         // Top-Right Pause Button Handles
         private GameObject _topRightPauseBtnObj;
@@ -144,14 +147,14 @@ namespace NightWarden.UI
                         _victoryStatusDotText.color = Color.Lerp(new Color(0.72f, 0.35f, 0.46f, 1f), ColNudeGlow, pulse);
                     }
 
-                    if (WardenInput.GetConfirmDown() || Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return))
+                    if (WardenInput.GetConfirmDown())
                     {
                         OnRetryClicked();
                     }
                 }
                 else if (s == GameState.GameOver)
                 {
-                    if (WardenInput.GetConfirmDown() || Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return))
+                    if (WardenInput.GetConfirmDown())
                     {
                         OnRetryClicked();
                     }
@@ -268,6 +271,7 @@ namespace NightWarden.UI
             {
                 if (state == GameState.Paused)
                 {
+                    _isResuming = false;
                     pausePanel.SetActive(true);
                     if (_pauseDifficultyText != null && GameManager.Instance != null)
                     {
@@ -275,11 +279,17 @@ namespace NightWarden.UI
                     }
                     if (_pauseCanvasGroup != null)
                     {
-                        StartCoroutine(FadeInRoutine(_pauseCanvasGroup, 0.50f));
+                        if (_pauseAnimCoroutine != null) StopCoroutine(_pauseAnimCoroutine);
+                        _pauseAnimCoroutine = StartCoroutine(FadeInRoutine(_pauseCanvasGroup, 0.40f));
                     }
                 }
                 else
                 {
+                    if (_pauseAnimCoroutine != null)
+                    {
+                        StopCoroutine(_pauseAnimCoroutine);
+                        _pauseAnimCoroutine = null;
+                    }
                     pausePanel.SetActive(false);
                 }
             }
@@ -736,6 +746,9 @@ namespace NightWarden.UI
             }
 
             var btn = _topRightPauseBtnObj.AddComponent<Button>();
+            var nav = btn.navigation;
+            nav.mode = Navigation.Mode.None;
+            btn.navigation = nav;
             var cb = btn.colors;
             cb.normalColor = Color.white;
             cb.highlightedColor = new Color(1.2f, 1.1f, 1.2f, 1f);
@@ -1058,6 +1071,9 @@ namespace NightWarden.UI
             }
 
             var btn = btnObj.AddComponent<Button>();
+            var nav = btn.navigation;
+            nav.mode = Navigation.Mode.None;
+            btn.navigation = nav;
             var colors = btn.colors;
             colors.normalColor = Color.white;
             colors.highlightedColor = hoverColor;
@@ -1115,21 +1131,27 @@ namespace NightWarden.UI
 
         public void OnResumeClicked()
         {
-            StartCoroutine(ResumeRoutine());
+            if (_isResuming || _isRestarting) return;
+            _isResuming = true;
+            if (_pauseAnimCoroutine != null) StopCoroutine(_pauseAnimCoroutine);
+            _pauseAnimCoroutine = StartCoroutine(ResumeRoutine());
         }
 
         private IEnumerator ResumeRoutine()
         {
             if (_pauseCanvasGroup != null)
             {
-                yield return StartCoroutine(FadeOutRoutine(_pauseCanvasGroup, 0.40f));
+                yield return StartCoroutine(FadeOutRoutine(_pauseCanvasGroup, 0.35f));
             }
+            _isResuming = false;
             GameManager.Instance?.SetGameState(GameState.Playing);
         }
 
         public void OnStorylineBriefingClicked()
         {
-            StartCoroutine(BriefingTransitionRoutine());
+            if (_isResuming || _isRestarting) return;
+            if (_pauseAnimCoroutine != null) StopCoroutine(_pauseAnimCoroutine);
+            _pauseAnimCoroutine = StartCoroutine(BriefingTransitionRoutine());
         }
 
         private IEnumerator BriefingTransitionRoutine()
@@ -1144,6 +1166,24 @@ namespace NightWarden.UI
 
         public void OnRetryClicked()
         {
+            if (_isRestarting) return;
+            _isRestarting = true;
+
+            bool fromEndgame = (victoryPanel != null && victoryPanel.activeSelf) ||
+                               (gameOverPanel != null && gameOverPanel.activeSelf) ||
+                               (GameManager.Instance != null && (GameManager.Instance.CurrentState == GameState.Victory || GameManager.Instance.CurrentState == GameState.GameOver));
+
+            if (fromEndgame)
+            {
+                // After victory/defeat redeployment, begin from difficulty page instead of starting all the way over
+                StorylineIntroController.SkipToDifficultyOnNextStart = true;
+            }
+            else if (pausePanel != null && pausePanel.activeSelf)
+            {
+                // Start Over from pause immediately restarts gameplay at spawn with current difficulty
+                StorylineIntroController.SkipToPlayingOnNextStart = true;
+            }
+
             StartCoroutine(FadeOutAndRestartRoutine());
         }
 

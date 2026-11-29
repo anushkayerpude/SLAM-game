@@ -64,11 +64,13 @@ namespace NightWarden.Core
         private float _timeRemaining;
         private int _bombsDefusedCount = 0;
         private readonly System.Collections.Generic.HashSet<BombObjective> _defusedBombs = new System.Collections.Generic.HashSet<BombObjective>();
+        private readonly System.Collections.Generic.List<GameObject> _spawnedHardGuards = new System.Collections.Generic.List<GameObject>();
         private string _endGameReason = "";
 
         public event Action<GameState> OnGameStateChanged;
         public event Action<int, int> OnBombProgressChanged; // (defused, total)
         public event Action<int> OnSmokePelletUsed; // (charges remaining)
+        public event Action<float> OnTimePenaltyApplied; // (seconds deducted)
         public event Action<GameDifficulty> OnDifficultyChanged;
 
         public GameState CurrentState => currentState;
@@ -108,15 +110,85 @@ namespace NightWarden.Core
             _smokePelletsRemaining = maxSmokePellets;
             _timeRemaining = totalTimeSeconds;
 
-            OnDifficultyChanged?.Invoke(difficulty);
+            UpdateDifficultyEnemyRoster(difficulty);
 
-            var allGuards = FindObjectsByType<NightWarden.AI.GuardAI>(FindObjectsInactive.Include);
+            var allGuards = FindObjectsByType<NightWarden.AI.GuardAI>(FindObjectsInactive.Exclude);
             foreach (var g in allGuards)
             {
                 if (g != null) g.ApplyDifficulty(difficulty);
             }
 
-            Debug.Log($"<color=#ffaa00><b>[GameManager]</b> Difficulty set to: {difficulty} (Timer: {totalTimeSeconds}s, Pellets: {maxSmokePellets})</color>");
+            OnDifficultyChanged?.Invoke(difficulty);
+            NightWarden.Audio.OminousSoundtrackManager.Instance?.RefreshGuardCache();
+
+            Debug.Log($"<color=#ffaa00><b>[GameManager]</b> Difficulty set to: {difficulty} (Timer: {totalTimeSeconds}s, Pellets: {maxSmokePellets}, Guards: {allGuards.Length})</color>");
+        }
+
+        private void UpdateDifficultyEnemyRoster(GameDifficulty difficulty)
+        {
+            for (int i = 0; i < _spawnedHardGuards.Count; i++)
+            {
+                if (_spawnedHardGuards[i] != null)
+                {
+                    _spawnedHardGuards[i].SetActive(false);
+                    Destroy(_spawnedHardGuards[i]);
+                }
+            }
+            _spawnedHardGuards.Clear();
+
+            if (difficulty != GameDifficulty.Hard) return;
+
+            var template = FindAnyObjectByType<NightWarden.AI.GuardAI>();
+            if (template == null) return;
+
+            SpawnCorridorHunter(template, "Guard_HardHunter_SouthApproach", new Vector3(0f, 1f, -8f), new Vector3[] {
+                new Vector3(-7f, 0f, -10f), new Vector3(7f, 0f, -10f), new Vector3(0f, 0f, -2f)
+            });
+
+            SpawnCorridorHunter(template, "Guard_HardHunter_WarehouseCore", new Vector3(-8f, 1f, 14f), new Vector3[] {
+                new Vector3(-10f, 0f, 5f), new Vector3(10f, 0f, 5f), new Vector3(10f, 0f, 20f), new Vector3(-10f, 0f, 20f)
+            });
+
+            SpawnCorridorHunter(template, "Guard_HardHunter_NorthCourtyard", new Vector3(0f, 1f, 34f), new Vector3[] {
+                new Vector3(-8f, 0f, 31f), new Vector3(8f, 0f, 31f), new Vector3(0f, 0f, 37f)
+            });
+        }
+
+        private void SpawnCorridorHunter(NightWarden.AI.GuardAI template, string hunterName, Vector3 startPos, Vector3[] patrolPoints)
+        {
+            Vector3 spawnPos = startPos;
+            if (UnityEngine.AI.NavMesh.SamplePosition(startPos, out UnityEngine.AI.NavMeshHit hit, 5.0f, UnityEngine.AI.NavMesh.AllAreas))
+            {
+                spawnPos = hit.position;
+            }
+
+            GameObject cloneObj = Instantiate(template.gameObject, spawnPos, Quaternion.identity, template.transform.parent);
+            cloneObj.name = hunterName;
+            _spawnedHardGuards.Add(cloneObj);
+
+            GameObject wpParent = new GameObject(hunterName + "_Waypoints");
+            if (template.transform.parent != null) wpParent.transform.SetParent(template.transform.parent);
+            _spawnedHardGuards.Add(wpParent);
+
+            Transform[] wpTransforms = new Transform[patrolPoints.Length];
+            for (int i = 0; i < patrolPoints.Length; i++)
+            {
+                GameObject wp = new GameObject("WP_" + i);
+                wp.transform.SetParent(wpParent.transform);
+                Vector3 wpPos = patrolPoints[i];
+                if (UnityEngine.AI.NavMesh.SamplePosition(wpPos, out UnityEngine.AI.NavMeshHit wpHit, 4.0f, UnityEngine.AI.NavMesh.AllAreas))
+                {
+                    wpPos = wpHit.position;
+                }
+                wp.transform.position = wpPos;
+                wpTransforms[i] = wp.transform;
+            }
+
+            var hunterAI = cloneObj.GetComponent<NightWarden.AI.GuardAI>();
+            if (hunterAI != null)
+            {
+                hunterAI.SetCorridorHunterMode(wpTransforms);
+            }
         }
 
         private void Awake()
@@ -297,6 +369,18 @@ namespace NightWarden.Core
         {
             _latestCheckpoint = checkpoint;
             Debug.Log($"<color=#00e5ff><b>[GameManager]</b> Player safely respawned at sector checkpoint {checkpoint}. Bombs preserved: {_bombsDefusedCount}/{totalBombsRequired}.</color>");
+        }
+
+        public void ApplyTimePenalty(float seconds)
+        {
+            if (currentState != GameState.Playing || detectiveMode) return;
+            _timeRemaining = Mathf.Max(0f, _timeRemaining - seconds);
+            OnTimePenaltyApplied?.Invoke(seconds);
+
+            if (_timeRemaining <= 0f)
+            {
+                TriggerGameOver("Critical delay: the explosive devices detonated across Gotham.");
+            }
         }
 
         private void ActivateExtraction()

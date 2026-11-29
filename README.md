@@ -42,12 +42,14 @@ Following the mission briefing, players choose their operational difficulty. The
 
 | Parameter | 🟢 EASY (Casual Roaming) | 🟡 MEDIUM (Tactical Stalker) | 🔴 HARD (Corridor Siege) |
 | :--- | :--- | :--- | :--- |
-| **Ghost Behavior** | Autonomous roaming only — ghosts **never home in or pursue** Batman | Mildly tricky; ghosts stalk and pursue on line-of-sight (10.5m) | Aggressive stalkers; hear footsteps, patrol up to the bomb perimeter |
-| **Pursuit Speed** | 0.00 m/s (Roaming only) | 2.85 m/s (Outrun by tactical sprint) | 3.65 m/s (High-speed predator pursuit) |
-| **Bomb Sanctuary** | 9.0m safe perimeter around bombs | 4.5m safe perimeter around bombs | 0.0m proximity shield (safe **ONLY** while defusing) |
-| **Defusal Immunity** | ✅ Guaranteed immunity while defusing | ✅ Guaranteed immunity while defusing | ✅ Guaranteed immunity while defusing |
-| **Shared Timer** | 10:00 (Relaxed countdown) | 08:00 (Standard countdown) | 05:00 (High-intensity sprint) |
-| **Smoke Pellets** | 4 Pellets (Auto-evade charges) | 3 Pellets (Standard loadout) | 1 Pellet (High-stakes conservation) |
+| **Ghost Roster** | 5 slow roaming ghosts | 5 active stalking ghosts | **8 aggressive ghosts** (+3 Corridor Hunters) |
+| **Ghost Behavior** | Autonomous roaming only — ghosts **never chase or alert** | Chases on sight (11.5m / 120° FOV / 6.5m close sense) | Snap 0.22s aggro (16m / 145° FOV / 8.5m sense); hears footsteps up to 18m |
+| **Pursuit Speed** | 1.25 m/s (Roaming only) | 3.25 m/s (Escapable by walking or sprinting) | **4.55 m/s** (Faster than walk! **Must Sprint** or stealth) |
+| **Bomb Sanctuary** | 9.0m safe perimeter around bombs | 4.5m safe perimeter around bombs | **0.0m shield** (Ghosts rush right to the bomb) |
+| **Defusal Immunity** | ✅ Guaranteed immunity (`1.0s` hold) | ✅ Guaranteed immunity (`1.5s` hold) | ✅ Safe **only while holding `[E]`** (`2.2s` hold) |
+| **Sonar Cooldown** | 1.0s fast recharge | 1.6s standard recharge | **2.6s** tactical recharge |
+| **Shared Timer** | 10:00 (Relaxed countdown) | 08:00 (Standard countdown) | **05:00** (**-15s penalty** on catch without smoke) |
+| **Smoke Pellets** | 4 Auto-Evade Pellets | 3 Auto-Evade Pellets | **1** Auto-Evade Pellet |
 | **Win Condition** | Reach middle of Extraction Pad | Reach middle of Extraction Pad | Reach middle of Extraction Pad |
 
 ---
@@ -156,6 +158,7 @@ Neutralizing all **5 bombs** powers up the **Emerald Extraction Skybeam** at the
   - **S - RANK (PHANTOM KNIGHT)**: All 5 charges defused in under 3:00 without taking ghost damage.
   - **A - RANK (DARK DETECTIVE)**: All 5 charges defused with minimal alerts.
   - **B - RANK (SHADOW WARDEN)**: All 5 charges neutralized under time limit.
+- **Quick Re-Deploy**: Selecting **`↺ RE-DEPLOY`** (or pressing <kbd>Space</kbd> / <kbd>Enter</kbd>) on Victory or Game Over skips the intro slides and drops directly onto the **Difficulty Selection** screen.
 
 ---
 

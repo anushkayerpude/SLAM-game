@@ -43,6 +43,8 @@ namespace NightWarden.UI
         private Texture2D _progressFgTexture;
         private Texture2D _progressBgTexture;
 
+        private float _lastPenaltySeconds = 0f;
+
         private void Start()
         {
             _mainCamera = Camera.main;
@@ -57,6 +59,8 @@ namespace NightWarden.UI
             {
                 GameManager.Instance.OnSmokePelletUsed += HandleSmokePelletUsed;
                 GameManager.Instance.OnBombProgressChanged += HandleBombProgressChanged;
+                GameManager.Instance.OnDifficultyChanged += HandleDifficultyChanged;
+                GameManager.Instance.OnTimePenaltyApplied += HandleTimePenaltyApplied;
             }
 
             NightWarden.Player.ThirdPersonPlayerController.OnPlayerRespawned += HandlePlayerRespawned;
@@ -68,9 +72,22 @@ namespace NightWarden.UI
             {
                 GameManager.Instance.OnSmokePelletUsed -= HandleSmokePelletUsed;
                 GameManager.Instance.OnBombProgressChanged -= HandleBombProgressChanged;
+                GameManager.Instance.OnDifficultyChanged -= HandleDifficultyChanged;
+                GameManager.Instance.OnTimePenaltyApplied -= HandleTimePenaltyApplied;
             }
 
             NightWarden.Player.ThirdPersonPlayerController.OnPlayerRespawned -= HandlePlayerRespawned;
+        }
+
+        private void HandleDifficultyChanged(GameDifficulty diff)
+        {
+            RefreshObjectives();
+        }
+
+        private void HandleTimePenaltyApplied(float seconds)
+        {
+            _lastPenaltySeconds = seconds;
+            _respawnAlertTimer = 4.0f;
         }
 
         private void HandleBombProgressChanged(int defused, int total)
@@ -87,6 +104,7 @@ namespace NightWarden.UI
 
         private void HandlePlayerRespawned()
         {
+            _lastPenaltySeconds = 0f;
             _respawnAlertTimer = 3.5f;
         }
 
@@ -261,12 +279,13 @@ namespace NightWarden.UI
         {
             if (_respawnAlertTimer > 0f)
             {
-                float width = 640f;
+                float width = 680f;
                 float height = 44f;
                 Rect rect = new Rect((Screen.width - width) * 0.5f, 175f, width, height);
                 int defused = GameManager.Instance != null ? GameManager.Instance.BombsDefused : 0;
                 int total = GameManager.Instance != null ? GameManager.Instance.TotalBombs : 5;
-                GUI.Box(rect, $"⚡ RESPAWNED AT SECTOR CHECKPOINT • BOMBS PRESERVED ({defused}/{total})", _bannerStyle);
+                string penaltyTxt = _lastPenaltySeconds > 0.1f ? $"  •  ⏱ -{Mathf.RoundToInt(_lastPenaltySeconds)}s HARD PENALTY!" : "";
+                GUI.Box(rect, $"⚡ RESPAWNED AT SECTOR CHECKPOINT • BOMBS PRESERVED ({defused}/{total}){penaltyTxt}", _bannerStyle);
             }
         }
 

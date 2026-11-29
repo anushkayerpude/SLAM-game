@@ -76,6 +76,46 @@ namespace NightWarden.SLAM
             }
         }
 
+        private void Start()
+        {
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.OnDifficultyChanged += ApplyDifficulty;
+                ApplyDifficulty(GameManager.Instance.CurrentDifficulty);
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.OnDifficultyChanged -= ApplyDifficulty;
+            }
+        }
+
+        public void ApplyDifficulty(GameDifficulty difficulty)
+        {
+            switch (difficulty)
+            {
+                case GameDifficulty.Easy:
+                    cooldownDuration = 1.0f;
+                    pulseBatteryCost = 10f;
+                    batteryRechargeRate = 28f;
+                    break;
+                case GameDifficulty.Medium:
+                    cooldownDuration = 1.6f;
+                    pulseBatteryCost = 20f;
+                    batteryRechargeRate = 18f;
+                    break;
+                case GameDifficulty.Hard:
+                    cooldownDuration = 2.6f;
+                    pulseBatteryCost = 28f;
+                    batteryRechargeRate = 14f;
+                    break;
+            }
+            _currentBattery = maxBattery;
+        }
+
         private AudioClip CreateChirpClip(string clipName, float duration, float startFreq, float endFreq)
         {
             int sampleRate = 44100;
