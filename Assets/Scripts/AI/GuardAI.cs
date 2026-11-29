@@ -36,7 +36,7 @@ namespace NightWarden.AI
         [SerializeField] private float chaseSpeed = 4.4f; // Threatening spectral stalk pace (faster than walk 3.6m/s, outrunnable by sprint 6.4m/s)
         [SerializeField] private float searchDuration = 5.0f;
         [SerializeField] private float hearingThreshold = 0.20f;
-        [SerializeField] private float attackRange = 1.85f;
+        [SerializeField] private float instantKillRange = 2.2f; // Lethal pass-by radius: touching or passing by kills instantly
 
         [Header("Bomb Haunting Behavior")]
         [SerializeField] private BombObjective assignedBomb;
@@ -323,35 +323,63 @@ namespace NightWarden.AI
                     break;
             }
 
-            // Check attack contact
-            if (currentState == GuardState.Chase && _playerTransform != null)
+            // Instant Lethal Pass-By Kill:
+            // If an active ghost passes by or touches Batman in ANY state (Patrol, Chase, Investigate, Search), kill instantly!
+            CheckInstantLethalPassBy();
+        }
+
+        private void CheckInstantLethalPassBy()
+        {
+            if (_isEliminated || _isStunned) return;
+            if (_playerTransform == null || GameManager.Instance == null) return;
+            if (GameManager.Instance.CurrentState != GameState.Playing) return;
+
+            float dist = Vector3.Distance(transform.position, _playerTransform.position);
+            if (dist <= instantKillRange)
             {
-                if (Vector3.Distance(transform.position, _playerTransform.position) <= attackRange)
-                {
-                    // Second chance check: Smoke Pellet
-                    if (GameManager.Instance != null && GameManager.Instance.TryDeploySmokePellet())
-                    {
-                        StunGuard(stunDuration);
-                        // Knockback guard away from player
-                        Vector3 pushDir = (transform.position - _playerTransform.position);
-                        pushDir.y = 0;
-                        if (pushDir.sqrMagnitude < 0.01f) pushDir = -transform.forward;
-                        Vector3 knockback = transform.position + pushDir.normalized * 3.5f;
-                        if (NavMesh.SamplePosition(knockback, out NavMeshHit hit, 5.0f, NavMesh.AllAreas))
-                        {
-                            transform.position = hit.position;
-                        }
-                    }
-                    else
-                    {
-                        // Ghost caught the player -> player loses and returns back to starting point!
-                        if (ThirdPersonPlayerController.Instance != null)
-                        {
-                            ThirdPersonPlayerController.Instance.Respawn();
-                        }
-                        GameManager.Instance?.TriggerGameOver("The phantom ghost caught you! You were defeated and cast back to the starting point.");
-                    }
-                }
+                TriggerInstantKill();
+            }
+        }
+
+        private void TriggerInstantKill()
+        {
+            if (_isEliminated || _isStunned) return;
+            if (GameManager.Instance == null || GameManager.Instance.CurrentState != GameState.Playing) return;
+
+            // Flash deep lethal crimson aura
+            if (_flashlight != null)
+            {
+                _flashlight.color = new Color(1.0f, 0.05f, 0.05f);
+                _flashlight.intensity = 5.0f;
+            }
+
+            if (audioSource != null && alertSound != null)
+            {
+                audioSource.PlayOneShot(alertSound, 1.0f);
+            }
+
+            // Immediately defeat player and reset back to starting spawn point
+            if (ThirdPersonPlayerController.Instance != null)
+            {
+                ThirdPersonPlayerController.Instance.Respawn();
+            }
+
+            GameManager.Instance.TriggerGameOver("A spectral ghost passed right through you! You were killed instantly.");
+        }
+
+        private void OnTriggerEnter(Collider other)
+        {
+            if (other.CompareTag("Player"))
+            {
+                TriggerInstantKill();
+            }
+        }
+
+        private void OnCollisionEnter(Collision collision)
+        {
+            if (collision.gameObject.CompareTag("Player"))
+            {
+                TriggerInstantKill();
             }
         }
 
