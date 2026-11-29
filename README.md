@@ -16,7 +16,7 @@
   <img src="https://img.shields.io/badge/ENGINE-UNITY%206%20LTS-black?style=for-the-badge&logo=unity" />
   <img src="https://img.shields.io/badge/RENDERER-URP%20ENHANCED-blue?style=for-the-badge" />
   <img src="https://img.shields.io/badge/DIFFICULTY-TACTICAL%20BRUTAL-944964?style=for-the-badge" />
-  <img src="https://img.shields.io/badge/SOUNDTRACK-NIRVANA%20CELLO%20NOIR-54_BPM-black?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/SOUNDTRACK-NIRVANA%20%22SOMETHING%20IN%20THE%20WAY%22-black?style=for-the-badge" />
 </p>
 
 ```ini
@@ -27,7 +27,7 @@ LOCATION     : GOTHAM CITY — LOWER DOCKS INDUSTRIAL DISTRICT
 STATUS       : LEVEL 5 COMPLETE ELECTRICAL BLACKOUT // VISIBILITY ZERO
 THREAT INDEX : CRITICAL — SPECTRAL BOMB-HAUNTING PHANTOMS PATROLLING ORBITS
 OBJECTIVE    : EMIT 360° SLAM PULSES ➔ MAP SECTOR ➔ DEFUSE 3 CHARGES ➔ EXTRACT
-AUDIO FEED   : NIRVANA — "SOMETHING IN THE WAY" (DARK OMINOUS CELLO & DROP-TUNED ACOUSTIC)
+AUDIO FEED   : NIRVANA — "SOMETHING IN THE WAY" (AUTHENTIC ACOUSTIC GUITAR & CELLO)
 RAIN SYSTEM  : ACIDIC NUDE-MAGENTA NOIR PRECIPITATION WITH CAMERA & GROUND PARTICLES
 VICTORY DECK : HAND-DRAWN DOODLE DOSSIER // GOTHAM P.D. S-RANK ARCHIVAL VERIFICATION
 ========================================================================================
@@ -57,11 +57,11 @@ Every active bomb site in Gotham City is guarded by a floating, spectral entity:
 - **Cinematic Precipitation**: Camera-tracking downpour tinted in a moody, atmospheric nude-magenta hue (`#B8738A` $\leftrightarrow$ `#8C425E`).
 - **Ground Splash Physics**: Localized splash rings bound dynamically to the player's footing as you stalk through Gotham's wet asphalt puddles.
 
-### 🎸 4. Ominous Nirvana Soundtrack (*"Something In The Way"*)
-- Modeled directly on the dark, heavy, brooding score of *The Batman* (2022).
-- **54 BPM Slow Tempo**: Heavy drop-tuned acoustic guitar downstrokes backed by deep 46 Hz / 36 Hz sub-bass resonance.
-- **Sawing Bowed Cello**: Ominous drones with rich sawtooth rosin harmonics performing the iconic mournful Cobain melody line ($C\#_4 \to B_3 \to A_3 \to G\#_3 \to F\#_3$).
-- **Dynamic Tension Scaling**: Music dynamically swells as guards enter search or pursuit states without altering the true 1.0x pitch.
+### 🎸 4. Nirvana Soundtrack (*"Something In The Way"*)
+- Authentic acoustic guitar and lyrical cello instrumental of Nirvana's iconic track.
+- **Classic 62 BPM Cadence**: Plucked acoustic guitar rhythm ($F\#m \leftrightarrow D$) using physical string synthesis with warm wooden resonance.
+- **Expressive Cello Melody**: Natural, singing cello with smooth vibrato performing the iconic melody line ($C\#_4 \to B_3 \to A_3 \to G\#_3 \to F\#_3$).
+- **Dynamic Tension Scaling**: Music volume dynamically responds as guards enter search or pursuit states while preserving true 1.0x pitch.
 
 ### 📜 5. Doodly S-Rank Victory Deck
 - **Hand-Drawn Sketchbook Aesthetic**: Muted nude-magenta double-stroke wobbly borders, Bat emblem doodle, and Gotham P.D. verified seal (`CASE CLOSED: S-RANK`).
