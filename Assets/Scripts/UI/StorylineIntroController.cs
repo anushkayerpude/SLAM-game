@@ -415,22 +415,6 @@ namespace NightWarden.UI
                 batImg.raycastTarget = false;
             }
 
-            // --- 5. TACTICAL STAMP DOODLE (TOP-RIGHT DOCKET) ---
-            if (_sprDoodleStamp != null)
-            {
-                GameObject stampObj = new GameObject("DoodleStamp");
-                stampObj.transform.SetParent(card.transform, false);
-                var stampRect = stampObj.AddComponent<RectTransform>();
-                stampRect.anchoredPosition = new Vector2(330f, 215f);
-                stampRect.sizeDelta = new Vector2(170f, 76f);
-                stampRect.localEulerAngles = new Vector3(0f, 0f, -8f);
-
-                var stampImg = stampObj.AddComponent<Image>();
-                stampImg.sprite = _sprDoodleStamp;
-                stampImg.color = new Color(0.72f, 0.42f, 0.54f, 0.78f);
-                stampImg.raycastTarget = false;
-            }
-
             // --- 6. HEADER TITLE WITH SHADOW ---
             var titleText = CreateLabel(card.transform, "BATMAN: GOTHAM CITY", font, 30, FontStyle.Bold,
                 ColBlushCream, new Vector2(0f, 178f), new Vector2(750f, 40f));
@@ -537,19 +521,30 @@ namespace NightWarden.UI
                 batImg.raycastTarget = false;
             }
 
-            // Giant Main Game Title — Big, bold, commanding (enlarged font size 96)
-            var mainTitle = CreateLabel(centerBox.transform, "BATMAN: GOTHAM CITY", font, 96, FontStyle.Bold,
-                ColBlushCream, new Vector2(0f, 50f), new Vector2(1280f, 120f));
+            // Giant Main Game Title — Big, bold, commanding (font size 88)
+            var mainTitle = CreateLabel(centerBox.transform, "BATMAN: GOTHAM CITY", font, 88, FontStyle.Bold,
+                ColBlushCream, new Vector2(0f, 75f), new Vector2(1280f, 110f));
             var titleShadow = mainTitle.gameObject.AddComponent<Shadow>();
             titleShadow.effectColor = new Color(0.08f, 0.02f, 0.05f, 0.95f);
             titleShadow.effectDistance = new Vector2(3.5f, -3.5f);
 
-            // Glowing Cinematic Subtitle — With 2 lines distinct gap below title (y = -95f)
-            var subTitle = CreateLabel(centerBox.transform, "— S A V E   T H E   W O R L D —", font, 28, FontStyle.Bold,
-                ColNudeGlow, new Vector2(0f, -95f), new Vector2(1000f, 40f));
+            // Line 1: Hand-Drawn Underline Squiggle Doodle (like in the storyline screen)
+            if (_sprDoodleSquiggle != null)
+            {
+                CreateImage(centerBox.transform, "TitleDoodleSquiggle", _sprDoodleSquiggle,
+                    new Color(0.85f, 0.52f, 0.65f, 0.85f),
+                    new Vector2(0f, 22f), new Vector2(640f, 24f));
+            }
+
+            // Glowing Cinematic Subtitle
+            var subTitle = CreateLabel(centerBox.transform, "— S A V E   T H E   W O R L D —", font, 26, FontStyle.Bold,
+                ColNudeGlow, new Vector2(0f, -38f), new Vector2(950f, 36f));
             var subShadow = subTitle.gameObject.AddComponent<Shadow>();
             subShadow.effectColor = new Color(0.08f, 0.02f, 0.05f, 0.85f);
             subShadow.effectDistance = new Vector2(2f, -2f);
+
+            // Line 2: Accent Separator Line (like in the storyline screen)
+            CreateBar(centerBox.transform, new Vector2(0f, -74f), new Vector2(850f, 2f), new Color(0.72f, 0.45f, 0.54f, 0.55f));
 
             // Pure, uncluttered cinematic title card (automatic fade in/out, no buttons)
             return titleObj;
@@ -575,19 +570,26 @@ namespace NightWarden.UI
             _creditsCenterBoxRect.anchoredPosition = new Vector2(0f, 10f);
             _creditsCenterBoxRect.sizeDelta = new Vector2(1200f, 650f);
 
-            // 1. Center Top: "directed & developed" in nude magenta italic
-            var directedLabel = CreateLabel(centerBox.transform, "directed & developed", font, 32, FontStyle.Italic,
-                ColNudeMagentaItalic, new Vector2(0f, 50f), new Vector2(1000f, 45f));
+            // 1. Center Top: "directed & developed" in nude magenta italic (cursive style like reference image)
+            var directedLabel = CreateLabel(centerBox.transform, "directed & developed", font, 26, FontStyle.Italic,
+                ColNudeMagentaItalic, new Vector2(0f, 40f), new Vector2(900f, 36f));
             var dirShadow = directedLabel.gameObject.AddComponent<Shadow>();
             dirShadow.effectColor = new Color(0.08f, 0.02f, 0.05f, 0.95f);
             dirShadow.effectDistance = new Vector2(2f, -2f);
 
-            // 2. Center Under: "ANUSHKA YERPUDE" in bold blush cream
-            var nameLabel = CreateLabel(centerBox.transform, "ANUSHKA YERPUDE", font, 78, FontStyle.Bold,
-                ColBlushCream, new Vector2(0f, -25f), new Vector2(1200f, 100f));
+            // 2. Center Under: "ANUSHKA YERPUDE" in bold blush cream (reduced size 54, closely spaced under title)
+            var nameLabel = CreateLabel(centerBox.transform, "ANUSHKA YERPUDE", font, 54, FontStyle.Bold,
+                ColBlushCream, new Vector2(0f, -10f), new Vector2(1100f, 75f));
             var nameShadow = nameLabel.gameObject.AddComponent<Shadow>();
             nameShadow.effectColor = new Color(0.06f, 0.02f, 0.05f, 0.95f);
-            nameShadow.effectDistance = new Vector2(3.5f, -3.5f);
+            nameShadow.effectDistance = new Vector2(3f, -3f);
+
+            // 3. Middle Prompt: "press enter to console" in italic between name and bottom texts
+            var promptLabel = CreateLabel(centerBox.transform, "press enter to console", font, 18, FontStyle.Italic,
+                ColNudeGlow, new Vector2(0f, -115f), new Vector2(600f, 32f));
+            var promptShadow = promptLabel.gameObject.AddComponent<Shadow>();
+            promptShadow.effectColor = new Color(0.05f, 0.02f, 0.04f, 0.85f);
+            promptShadow.effectDistance = new Vector2(1.5f, -1.5f);
 
             // --- Bottom Left: Small GitHub symbol + github.com/anushkayerpude in italic (placed above letterbox bar at y = 145f) ---
             GameObject blBox = new GameObject("CreditsBottomLeft");
