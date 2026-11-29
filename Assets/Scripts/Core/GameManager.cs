@@ -26,7 +26,7 @@ namespace NightWarden.Core
         [Header("Mission Parameters")]
         [SerializeField] private float totalTimeSeconds = 600f; // 10:00 relaxed timer for non-gamers
         [SerializeField] private bool detectiveMode = false; // When true, timer is paused for casual free-roam
-        [SerializeField] private int totalBombsRequired = 3;
+        [SerializeField] private int totalBombsRequired = 5;
         [SerializeField] private GameObject extractionPoint;
 
         [Header("Tactical Accessibility")]

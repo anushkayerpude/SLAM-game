@@ -276,8 +276,8 @@ namespace NightWarden.UI
             var gm = GameManager.Instance;
             float elapsed = gm != null ? gm.ElapsedTime : 60f;
             float remaining = gm != null ? gm.TimeRemaining : 180f;
-            int defused = gm != null ? gm.BombsDefused : 3;
-            int total = gm != null ? gm.TotalBombs : 3;
+            int defused = gm != null ? gm.BombsDefused : 5;
+            int total = gm != null ? gm.TotalBombs : 5;
             int pellets = gm != null ? gm.SmokePelletsRemaining : 3;
 
             int eMins = Mathf.FloorToInt(elapsed / 60f);
@@ -447,7 +447,7 @@ namespace NightWarden.UI
 
             // Capsule 1: Bombs Defused
             CreateTelemetryCapsule(card.transform, "Cap_Bombs", new Vector2(-255f, capY), capSize,
-                "EXPLOSIVE CHARGES", font, "3 / 3", "ALL CHARGES NEUTRALIZED", out _victoryBombsText, out _);
+                "EXPLOSIVE CHARGES", font, "5 / 5", "ALL CHARGES NEUTRALIZED", out _victoryBombsText, out _);
 
             // Capsule 2: Mission Time
             CreateTelemetryCapsule(card.transform, "Cap_Time", new Vector2(0f, capY), capSize,

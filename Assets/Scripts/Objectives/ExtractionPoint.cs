@@ -4,7 +4,7 @@ using NightWarden.Core;
 namespace NightWarden.Objectives
 {
     /// <summary>
-    /// Extraction beacon activated after all 3 bombs are defused.
+    /// Extraction beacon activated after all 5 bombs are defused.
     /// Renders an unmistakable sky beam & pulsing emerald pad, and walking onto
     /// the pad triggers victory celebration particles, fanfare, and Victory UI.
     /// </summary>
