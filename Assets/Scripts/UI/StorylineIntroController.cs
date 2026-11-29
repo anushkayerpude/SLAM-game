@@ -27,6 +27,7 @@ namespace NightWarden.UI
         private static readonly Color ColDeepPlum = new Color(0.094f, 0.043f, 0.082f, 0.96f);
         private static readonly Color ColCardBorder = new Color(0.722f, 0.451f, 0.541f, 0.75f);
         private static readonly Color ColNudeGlow = new Color(0.960f, 0.720f, 0.810f, 1.0f);
+        private static readonly Color ColNudeMagentaItalic = new Color(0.920f, 0.520f, 0.680f, 1.0f);
         private static readonly Color ColMutedRose = new Color(0.720f, 0.450f, 0.540f, 1.0f);
         private static readonly Color ColBlushCream = new Color(0.980f, 0.940f, 0.960f, 1.0f);
         private static readonly Color ColAccentRose = new Color(0.850f, 0.380f, 0.540f, 1.0f);
@@ -48,8 +49,19 @@ namespace NightWarden.UI
         // Title Screen Handles
         private GameObject _titleScreenObj;
         private CanvasGroup _titleScreenCanvasGroup;
+        private RectTransform _titleCenterBoxRect;
         private RectTransform _titleBatEmblemRect;
         private bool _isShowingTitleScreen = true;
+
+        // Director & Developer Credits Screen Handles
+        private GameObject _creditsScreenObj;
+        private CanvasGroup _creditsScreenCanvasGroup;
+        private RectTransform _creditsCenterBoxRect;
+        private bool _isShowingCreditsScreen = false;
+
+        // Cinematic Intro Master Control
+        private Coroutine _introMasterCoroutine;
+        private bool _skipCurrentSlideRequested = false;
 
         // Difficulty Screen Handles
         private GameObject _difficultyCardObj;
@@ -87,6 +99,7 @@ namespace NightWarden.UI
         private Sprite _sprDoodleSquiggle;
         private Sprite _sprDoodleStamp;
         private Sprite _sprScanlines;
+        private Sprite _sprGithubLogo;
 
         private void Awake()
         {
@@ -141,6 +154,54 @@ namespace NightWarden.UI
             _sprDoodleSquiggle = Resources.Load<Sprite>("UI/Tex_DoodleSquiggle");
             _sprDoodleStamp = Resources.Load<Sprite>("UI/Tex_DoodleStamp");
             _sprScanlines = Resources.Load<Sprite>("UI/Tex_UIScanlines");
+            _sprGithubLogo = CreateGithubLogoSprite();
+        }
+
+        private Sprite CreateGithubLogoSprite()
+        {
+            int res = 64;
+            Texture2D tex = new Texture2D(res, res, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            Color[] cols = new Color[res * res];
+            Vector2 center = new Vector2(32f, 32f);
+            float discRadius = 29.5f;
+
+            for (int y = 0; y < res; y++)
+            {
+                for (int x = 0; x < res; x++)
+                {
+                    Vector2 p = new Vector2(x + 0.5f, y + 0.5f);
+                    float d = Vector2.Distance(p, center);
+
+                    // Outer circular disc anti-aliased edge
+                    float discAlpha = Mathf.Clamp01(discRadius - d + 0.5f);
+
+                    // Inverted Octocat silhouette cutout
+                    float headDist = Vector2.Distance(p, new Vector2(32f, 33f));
+                    float headMask = Mathf.Clamp01(12.5f - headDist + 0.5f);
+
+                    float leftEarDist = Vector2.Distance(p, new Vector2(23.5f, 44f));
+                    float leftEarMask = (p.y > 34f) ? Mathf.Clamp01(5.5f - leftEarDist + 0.5f) : 0f;
+
+                    float rightEarDist = Vector2.Distance(p, new Vector2(40.5f, 44f));
+                    float rightEarMask = (p.y > 34f) ? Mathf.Clamp01(5.5f - rightEarDist + 0.5f) : 0f;
+
+                    float dx = (p.x - 32f) / 10.5f;
+                    float dy = (p.y - 17f) / 7.5f;
+                    float bodyDist = Mathf.Sqrt(dx * dx + dy * dy);
+                    float bodyMask = (p.y <= 24f && p.y >= 7f) ? Mathf.Clamp01(1f - bodyDist + 0.5f) : 0f;
+
+                    float tailDist = Vector2.Distance(p, new Vector2(47f, 15f));
+                    float tailMask = Mathf.Clamp01(3.5f - tailDist + 0.5f);
+
+                    float catMask = Mathf.Max(headMask, Mathf.Max(leftEarMask, Mathf.Max(rightEarMask, Mathf.Max(bodyMask, tailMask))));
+                    float finalAlpha = discAlpha * (1f - catMask);
+                    cols[y * res + x] = new Color(1f, 1f, 1f, finalAlpha);
+                }
+            }
+            tex.SetPixels(cols);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, res, res), new Vector2(0.5f, 0.5f));
         }
 
         private void CreateAudioClips()
@@ -290,6 +351,10 @@ namespace NightWarden.UI
 
             // --- 2.5 FULLSCREEN CINEMATIC TITLE SCREEN ---
             _titleScreenObj = BuildTitleScreenUI(_canvasObj.transform, font);
+
+            // --- 2.6 FULLSCREEN DIRECTOR & DEVELOPER CREDITS SCREEN ---
+            _creditsScreenObj = BuildCreditsScreenUI(_canvasObj.transform, font);
+            _creditsScreenObj.SetActive(false);
 
             // --- 2.8 DIFFICULTY SELECTION CARD ---
             _difficultyCardObj = BuildDifficultyScreenUI(_canvasObj.transform, font);
@@ -450,12 +515,12 @@ namespace NightWarden.UI
             _titleScreenCanvasGroup = titleObj.AddComponent<CanvasGroup>();
             _titleScreenCanvasGroup.alpha = 0f;
 
-            // Centered Content Box — Uncluttered, Pure Batman
+            // Centered Content Box — GTA 6 Style Scale Push Target
             GameObject centerBox = new GameObject("TitleCenterBox");
             centerBox.transform.SetParent(titleObj.transform, false);
-            var cRect = centerBox.AddComponent<RectTransform>();
-            cRect.anchoredPosition = new Vector2(0f, 20f);
-            cRect.sizeDelta = new Vector2(1200f, 650f);
+            _titleCenterBoxRect = centerBox.AddComponent<RectTransform>();
+            _titleCenterBoxRect.anchoredPosition = new Vector2(0f, 10f);
+            _titleCenterBoxRect.sizeDelta = new Vector2(1300f, 650f);
 
             // Large Majestic Bat Emblem Doodle
             if (_sprDoodleBatEmblem != null)
@@ -463,8 +528,8 @@ namespace NightWarden.UI
                 GameObject batObj = new GameObject("TitleBatEmblem");
                 batObj.transform.SetParent(centerBox.transform, false);
                 _titleBatEmblemRect = batObj.AddComponent<RectTransform>();
-                _titleBatEmblemRect.anchoredPosition = new Vector2(0f, 150f);
-                _titleBatEmblemRect.sizeDelta = new Vector2(260f, 130f);
+                _titleBatEmblemRect.anchoredPosition = new Vector2(0f, 210f);
+                _titleBatEmblemRect.sizeDelta = new Vector2(280f, 140f);
 
                 var batImg = batObj.AddComponent<Image>();
                 batImg.sprite = _sprDoodleBatEmblem;
@@ -472,34 +537,125 @@ namespace NightWarden.UI
                 batImg.raycastTarget = false;
             }
 
-            // Giant Main Game Title — Big, bold, commanding
-            var mainTitle = CreateLabel(centerBox.transform, "BATMAN: GOTHAM CITY", font, 78, FontStyle.Bold,
-                ColBlushCream, new Vector2(0f, 15f), new Vector2(1180f, 100f));
+            // Giant Main Game Title — Big, bold, commanding (enlarged font size 96)
+            var mainTitle = CreateLabel(centerBox.transform, "BATMAN: GOTHAM CITY", font, 96, FontStyle.Bold,
+                ColBlushCream, new Vector2(0f, 50f), new Vector2(1280f, 120f));
             var titleShadow = mainTitle.gameObject.AddComponent<Shadow>();
             titleShadow.effectColor = new Color(0.08f, 0.02f, 0.05f, 0.95f);
-            titleShadow.effectDistance = new Vector2(3f, -3f);
+            titleShadow.effectDistance = new Vector2(3.5f, -3.5f);
 
-            // Glowing Cinematic Subtitle
-            var subTitle = CreateLabel(centerBox.transform, "— S A V E   T H E   W O R L D —", font, 24, FontStyle.Bold,
-                ColNudeGlow, new Vector2(0f, -55f), new Vector2(900f, 36f));
+            // Glowing Cinematic Subtitle — With 2 lines distinct gap below title (y = -95f)
+            var subTitle = CreateLabel(centerBox.transform, "— S A V E   T H E   W O R L D —", font, 28, FontStyle.Bold,
+                ColNudeGlow, new Vector2(0f, -95f), new Vector2(1000f, 40f));
             var subShadow = subTitle.gameObject.AddComponent<Shadow>();
             subShadow.effectColor = new Color(0.08f, 0.02f, 0.05f, 0.85f);
             subShadow.effectDistance = new Vector2(2f, -2f);
 
-            // Minimalist Action Buttons
-            CreateActionPillButton(centerBox.transform, "Btn_CommenceBriefing", "COMMENCE BRIEFING ➔", font,
-                new Vector2(-150f, -165f), new Vector2(270f, 54f),
-                ColBtnPrimary, ColBtnPrimaryHover, ColBlushCream, OnCommenceBriefingClicked, out _, out _);
-
-            CreateActionPillButton(centerBox.transform, "Btn_QuickInfiltrate", "QUICK INFILTRATE ⏭", font,
-                new Vector2(150f, -165f), new Vector2(230f, 54f),
-                new Color(0.22f, 0.09f, 0.18f, 0.92f), new Color(0.35f, 0.15f, 0.28f, 1.0f), ColMutedRose, OnSkipClicked, out _, out _);
-
-            // Subtle Hint
-            CreateLabel(centerBox.transform, "Press [SPACE] or [ENTER] to Begin  •  [ESC] to Infiltrate", font, 13, FontStyle.Italic,
-                new Color(0.72f, 0.48f, 0.58f, 0.70f), new Vector2(0f, -225f), new Vector2(700f, 26f));
-
+            // Pure, uncluttered cinematic title card (automatic fade in/out, no buttons)
             return titleObj;
+        }
+
+        private GameObject BuildCreditsScreenUI(Transform parent, Font font)
+        {
+            GameObject creditsObj = new GameObject("CreditsScreen_Cinematic");
+            creditsObj.transform.SetParent(parent, false);
+            var cRect = creditsObj.AddComponent<RectTransform>();
+            cRect.anchorMin = Vector2.zero;
+            cRect.anchorMax = Vector2.one;
+            cRect.offsetMin = Vector2.zero;
+            cRect.offsetMax = Vector2.zero;
+
+            _creditsScreenCanvasGroup = creditsObj.AddComponent<CanvasGroup>();
+            _creditsScreenCanvasGroup.alpha = 0f;
+
+            // Centered Content Box — GTA 6 Style Scale Push Target
+            GameObject centerBox = new GameObject("CreditsCenterBox");
+            centerBox.transform.SetParent(creditsObj.transform, false);
+            _creditsCenterBoxRect = centerBox.AddComponent<RectTransform>();
+            _creditsCenterBoxRect.anchoredPosition = new Vector2(0f, 10f);
+            _creditsCenterBoxRect.sizeDelta = new Vector2(1200f, 650f);
+
+            // 1. Center Top: "directed & developed" in nude magenta italic
+            var directedLabel = CreateLabel(centerBox.transform, "directed & developed", font, 32, FontStyle.Italic,
+                ColNudeMagentaItalic, new Vector2(0f, 50f), new Vector2(1000f, 45f));
+            var dirShadow = directedLabel.gameObject.AddComponent<Shadow>();
+            dirShadow.effectColor = new Color(0.08f, 0.02f, 0.05f, 0.95f);
+            dirShadow.effectDistance = new Vector2(2f, -2f);
+
+            // 2. Center Under: "ANUSHKA YERPUDE" in bold blush cream
+            var nameLabel = CreateLabel(centerBox.transform, "ANUSHKA YERPUDE", font, 78, FontStyle.Bold,
+                ColBlushCream, new Vector2(0f, -25f), new Vector2(1200f, 100f));
+            var nameShadow = nameLabel.gameObject.AddComponent<Shadow>();
+            nameShadow.effectColor = new Color(0.06f, 0.02f, 0.05f, 0.95f);
+            nameShadow.effectDistance = new Vector2(3.5f, -3.5f);
+
+            // --- Bottom Left: Small GitHub symbol + github.com/anushkayerpude in italic (placed above letterbox bar at y = 145f) ---
+            GameObject blBox = new GameObject("CreditsBottomLeft");
+            blBox.transform.SetParent(creditsObj.transform, false);
+            var blRect = blBox.AddComponent<RectTransform>();
+            blRect.anchorMin = Vector2.zero;
+            blRect.anchorMax = Vector2.zero;
+            blRect.pivot = Vector2.zero;
+            blRect.anchoredPosition = new Vector2(95f, 145f);
+            blRect.sizeDelta = new Vector2(400f, 36f);
+
+            if (_sprGithubLogo != null)
+            {
+                GameObject ghIconObj = new GameObject("GitHubIcon");
+                ghIconObj.transform.SetParent(blBox.transform, false);
+                var ghRect = ghIconObj.AddComponent<RectTransform>();
+                ghRect.anchorMin = new Vector2(0f, 0.5f);
+                ghRect.anchorMax = new Vector2(0f, 0.5f);
+                ghRect.pivot = new Vector2(0f, 0.5f);
+                ghRect.anchoredPosition = new Vector2(0f, 0f);
+                ghRect.sizeDelta = new Vector2(24f, 24f);
+
+                var ghImg = ghIconObj.AddComponent<Image>();
+                ghImg.sprite = _sprGithubLogo;
+                ghImg.color = ColNudeMagentaItalic;
+                ghImg.raycastTarget = false;
+            }
+
+            GameObject blTextObj = new GameObject("Text_GitHub");
+            blTextObj.transform.SetParent(blBox.transform, false);
+            var blTextRect = blTextObj.AddComponent<RectTransform>();
+            blTextRect.anchorMin = new Vector2(0f, 0.5f);
+            blTextRect.anchorMax = new Vector2(0f, 0.5f);
+            blTextRect.pivot = new Vector2(0f, 0.5f);
+            blTextRect.anchoredPosition = new Vector2(32f, 0f);
+            blTextRect.sizeDelta = new Vector2(350f, 30f);
+
+            var blTxt = blTextObj.AddComponent<Text>();
+            blTxt.font = font;
+            blTxt.fontSize = 19;
+            blTxt.fontStyle = FontStyle.Italic;
+            blTxt.alignment = TextAnchor.MiddleLeft;
+            blTxt.color = ColNudeMagentaItalic;
+            blTxt.text = "github.com/anushkayerpude";
+
+            var blShadow = blTextObj.AddComponent<Shadow>();
+            blShadow.effectColor = new Color(0.05f, 0.02f, 0.04f, 0.90f);
+            blShadow.effectDistance = new Vector2(1.5f, -1.5f);
+
+            // --- Bottom Right: Project info in nude magenta italic (above letterbox at y = 145f) ---
+            GameObject brBox = new GameObject("CreditsBottomRight");
+            brBox.transform.SetParent(creditsObj.transform, false);
+            var brRect = brBox.AddComponent<RectTransform>();
+            brRect.anchorMin = new Vector2(1f, 0f);
+            brRect.anchorMax = new Vector2(1f, 0f);
+            brRect.pivot = new Vector2(1f, 0f);
+            brRect.anchoredPosition = new Vector2(-95f, 145f);
+            brRect.sizeDelta = new Vector2(400f, 85f);
+
+            string brText = "web development project\nmade using\nunity";
+            var brDesc = CreateLabel(brBox.transform, brText, font, 19, FontStyle.Italic,
+                ColNudeMagentaItalic, new Vector2(-200f, 42f), new Vector2(400f, 85f), TextAnchor.MiddleRight);
+            brDesc.lineSpacing = 1.18f;
+            var brShadow = brDesc.gameObject.AddComponent<Shadow>();
+            brShadow.effectColor = new Color(0.05f, 0.02f, 0.04f, 0.90f);
+            brShadow.effectDistance = new Vector2(1.5f, -1.5f);
+
+            return creditsObj;
         }
 
         private GameObject BuildDifficultyScreenUI(Transform parent, Font font)
@@ -661,38 +817,134 @@ namespace NightWarden.UI
             return col;
         }
 
-        public void OnCommenceBriefingClicked()
+        private IEnumerator PlayGtaSlideRoutine(CanvasGroup group, RectTransform rect, float fadeInDur, float holdDur, float fadeOutDur)
         {
-            if (_isLaunching) return;
+            if (group == null) yield break;
+            _skipCurrentSlideRequested = false;
 
-            if (_audioSource != null && _pingClip != null)
+            group.alpha = 0f;
+            float startScale = 0.94f;
+            float midScale = 1.01f;
+            float holdEndScale = 1.035f;
+            float endScale = 1.065f;
+
+            if (rect != null) rect.localScale = new Vector3(startScale, startScale, 1f);
+
+            // 1. GTA 6 slow cinematic dissolve in + push scale
+            float elapsed = 0f;
+            while (elapsed < fadeInDur)
             {
-                _audioSource.pitch = 1.0f;
-                _audioSource.PlayOneShot(_pingClip, 0.50f);
+                if (_skipCurrentSlideRequested) break;
+                elapsed += Time.unscaledDeltaTime;
+                float t = Mathf.Clamp01(elapsed / fadeInDur);
+                float ease = Mathf.SmoothStep(0f, 1f, t);
+                group.alpha = ease;
+                if (rect != null)
+                {
+                    float s = Mathf.Lerp(startScale, midScale, ease);
+                    rect.localScale = new Vector3(s, s, 1f);
+                }
+                yield return null;
+            }
+            group.alpha = 1f;
+
+            // 2. Cinematic slow drift hold
+            elapsed = 0f;
+            while (elapsed < holdDur && !_skipCurrentSlideRequested)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float t = Mathf.Clamp01(elapsed / holdDur);
+                if (rect != null)
+                {
+                    float s = Mathf.Lerp(midScale, holdEndScale, t);
+                    rect.localScale = new Vector3(s, s, 1f);
+                }
+                yield return null;
             }
 
-            StartCoroutine(TransitionTitleToBriefingRoutine());
+            // 3. GTA 6 slow dissolve out + push forward
+            elapsed = 0f;
+            float fromScale = (rect != null) ? rect.localScale.x : midScale;
+            while (elapsed < fadeOutDur)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float t = Mathf.Clamp01(elapsed / fadeOutDur);
+                float ease = t * t * (3f - 2f * t);
+                group.alpha = 1f - ease;
+                if (rect != null)
+                {
+                    float s = Mathf.Lerp(fromScale, endScale, t);
+                    rect.localScale = new Vector3(s, s, 1f);
+                }
+                yield return null;
+            }
+            group.alpha = 0f;
+            _skipCurrentSlideRequested = false;
         }
 
-        private IEnumerator TransitionTitleToBriefingRoutine()
+        private IEnumerator CinematicIntroMasterRoutine()
         {
-            // Slow cinematic fade-out of Title Screen like a film dissolve
-            yield return StartCoroutine(FadeOutRoutine(_titleScreenCanvasGroup, 1.40f));
-
-            if (_titleScreenObj != null) _titleScreenObj.SetActive(false);
-
+            // --- 1. FULLSCREEN TITLE CARD ---
+            _isShowingTitleScreen = true;
+            _isShowingCreditsScreen = false;
+            if (_titleScreenObj != null)
+            {
+                _titleScreenObj.SetActive(true);
+                yield return StartCoroutine(PlayGtaSlideRoutine(_titleScreenCanvasGroup, _titleCenterBoxRect, 1.8f, 2.6f, 1.1f));
+                _titleScreenObj.SetActive(false);
+            }
             _isShowingTitleScreen = false;
+
+            yield return new WaitForSecondsRealtime(0.35f);
+
+            // --- 2. DIRECTED & DEVELOPED CREDITS CARD ---
+            _isShowingCreditsScreen = true;
+            if (_creditsScreenObj != null)
+            {
+                _creditsScreenObj.SetActive(true);
+                yield return StartCoroutine(PlayGtaSlideRoutine(_creditsScreenCanvasGroup, _creditsCenterBoxRect, 1.6f, 2.6f, 1.1f));
+                _creditsScreenObj.SetActive(false);
+            }
+            _isShowingCreditsScreen = false;
+
+            yield return new WaitForSecondsRealtime(0.35f);
+
+            // --- 3. STORYLINE BRIEFING CARD ---
             if (_cardRect != null)
             {
                 _cardRect.gameObject.SetActive(true);
+                _currentActIndex = 0;
+                DisplayAct(_currentActIndex, true);
                 if (_cardCanvasGroup != null)
                 {
-                    yield return StartCoroutine(FadeInRoutine(_cardCanvasGroup, 1.20f));
+                    yield return StartCoroutine(FadeInRoutine(_cardCanvasGroup, 1.10f));
                 }
             }
+        }
 
-            _currentActIndex = 0;
-            DisplayAct(_currentActIndex, true);
+        public void SkipToIntroBriefing()
+        {
+            if (_introMasterCoroutine != null)
+            {
+                StopCoroutine(_introMasterCoroutine);
+                _introMasterCoroutine = null;
+            }
+
+            _isShowingTitleScreen = false;
+            _isShowingCreditsScreen = false;
+            if (_titleScreenObj != null) _titleScreenObj.SetActive(false);
+            if (_creditsScreenObj != null) _creditsScreenObj.SetActive(false);
+
+            if (_cardRect != null)
+            {
+                _cardRect.gameObject.SetActive(true);
+                _currentActIndex = 0;
+                DisplayAct(_currentActIndex, true);
+                if (_cardCanvasGroup != null)
+                {
+                    _cardCanvasGroup.alpha = 1f;
+                }
+            }
         }
 
         private IEnumerator FadeInRoutine(CanvasGroup group, float duration)
@@ -745,15 +997,15 @@ namespace NightWarden.UI
         {
             if (_canvasObj == null || !_canvasObj.activeSelf) return;
 
-            // Animate Bat Emblem subtle floating pulse
+            // Animate Title Bat Emblem subtle floating pulse
             if (_isShowingTitleScreen && _titleBatEmblemRect != null)
             {
                 float bob = Mathf.Sin(Time.unscaledTime * 3.2f) * 6f;
                 float scale = 1f + Mathf.Sin(Time.unscaledTime * 2.5f) * 0.05f;
-                _titleBatEmblemRect.anchoredPosition = new Vector2(0f, 160f + bob);
+                _titleBatEmblemRect.anchoredPosition = new Vector2(0f, 210f + bob);
                 _titleBatEmblemRect.localScale = new Vector3(scale, scale, 1f);
             }
-            else if (!_isShowingTitleScreen && _batEmblemRect != null)
+            else if (!_isShowingTitleScreen && !_isShowingCreditsScreen && _batEmblemRect != null)
             {
                 float bob = Mathf.Sin(Time.unscaledTime * 3.5f) * 4f;
                 float scale = 1f + Mathf.Sin(Time.unscaledTime * 2.8f) * 0.04f;
@@ -761,8 +1013,8 @@ namespace NightWarden.UI
                 _batEmblemRect.localScale = new Vector3(scale, scale, 1f);
             }
 
-            // Keyboard Navigation
-            bool confirmPressed = Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter);
+            // Keyboard & Mouse Navigation
+            bool confirmPressed = Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetMouseButtonDown(0);
             bool cancelPressed = Input.GetKeyDown(KeyCode.Escape);
 #if ENABLE_INPUT_SYSTEM
             if (UnityEngine.InputSystem.Keyboard.current != null)
@@ -773,6 +1025,7 @@ namespace NightWarden.UI
                 if (UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame) cancelPressed = true;
             }
 #endif
+
             if (_isShowingDifficultyScreen && !_isLaunching)
             {
                 if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1))
@@ -794,16 +1047,23 @@ namespace NightWarden.UI
                 return;
             }
 
+            // If on Title or Credits Screen, space/enter/click advances slide, escape skips to briefing
+            if (_isShowingTitleScreen || _isShowingCreditsScreen)
+            {
+                if (cancelPressed)
+                {
+                    SkipToIntroBriefing();
+                }
+                else if (confirmPressed)
+                {
+                    _skipCurrentSlideRequested = true;
+                }
+                return;
+            }
+
             if (confirmPressed)
             {
-                if (_isShowingTitleScreen)
-                {
-                    OnCommenceBriefingClicked();
-                }
-                else
-                {
-                    OnPrimaryClicked();
-                }
+                OnPrimaryClicked();
             }
             else if (cancelPressed)
             {
@@ -821,20 +1081,16 @@ namespace NightWarden.UI
             _topLetterbox.anchoredPosition = Vector2.zero;
             _bottomLetterbox.anchoredPosition = Vector2.zero;
 
-            _isShowingTitleScreen = true;
+            _isShowingTitleScreen = false;
+            _isShowingCreditsScreen = false;
             _isShowingDifficultyScreen = false;
             if (_cardRect != null) _cardRect.gameObject.SetActive(false);
             if (_difficultyCardObj != null) _difficultyCardObj.SetActive(false);
+            if (_creditsScreenObj != null) _creditsScreenObj.SetActive(false);
+            if (_titleScreenObj != null) _titleScreenObj.SetActive(false);
 
-            if (_titleScreenObj != null)
-            {
-                _titleScreenObj.SetActive(true);
-                if (_titleScreenCanvasGroup != null)
-                {
-                    // Very slow cinematic movie fade-in for Title Screen
-                    StartCoroutine(FadeInRoutine(_titleScreenCanvasGroup, 2.20f));
-                }
-            }
+            if (_introMasterCoroutine != null) StopCoroutine(_introMasterCoroutine);
+            _introMasterCoroutine = StartCoroutine(CinematicIntroMasterRoutine());
         }
 
         public void HideIntroImmediate()
@@ -1063,8 +1319,14 @@ namespace NightWarden.UI
         public void OnSkipClicked()
         {
             if (_isLaunching) return;
-            // Quick Infiltrate goes straight to Difficulty Selection
-            StartCoroutine(TransitionTitleToDifficultyRoutine());
+            if (_isShowingTitleScreen || _isShowingCreditsScreen)
+            {
+                SkipToIntroBriefing();
+            }
+            else
+            {
+                StartCoroutine(TransitionToDifficultyRoutine());
+            }
         }
 
         private IEnumerator LaunchMissionSequence()
@@ -1121,7 +1383,7 @@ namespace NightWarden.UI
 
         // --- UI Construction Helpers ---
 
-        private Text CreateLabel(Transform parent, string content, Font font, int size, FontStyle style, Color color, Vector2 pos, Vector2 boxSize)
+        private Text CreateLabel(Transform parent, string content, Font font, int size, FontStyle style, Color color, Vector2 pos, Vector2 boxSize, TextAnchor alignment = TextAnchor.MiddleCenter)
         {
             GameObject obj = new GameObject("Text_Label");
             obj.transform.SetParent(parent, false);
@@ -1132,7 +1394,7 @@ namespace NightWarden.UI
             txt.font = font;
             txt.fontSize = size;
             txt.fontStyle = style;
-            txt.alignment = TextAnchor.MiddleCenter;
+            txt.alignment = alignment;
             txt.color = color;
             txt.text = content;
             return txt;

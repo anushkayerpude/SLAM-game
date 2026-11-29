@@ -19,14 +19,14 @@ namespace NightWarden.Audio
 
         [Header("Audio Configuration")]
         [SerializeField] private AudioClip ambientMusicClip;
-        [SerializeField] private float baseVolume = 0.18f; // Lowered by 10% for subtle atmospheric immersion
-        [SerializeField] private float detectionVolume = 0.234f;
-        [SerializeField] private float chaseVolume = 0.288f;
+        [SerializeField] private float baseVolume = 0.162f; // Lowered by an additional 10% for subtle atmospheric immersion
+        [SerializeField] private float detectionVolume = 0.210f;
+        [SerializeField] private float chaseVolume = 0.259f;
         [SerializeField] private float volumeTransitionSpeed = 1.4f;
 
         private AudioSource _audioSource;
         private List<GuardAI> _activeGuards = new List<GuardAI>();
-        private float _targetVolume = 0.18f;
+        private float _targetVolume = 0.162f;
 
         public AudioSource Source => _audioSource;
 
@@ -40,10 +40,10 @@ namespace NightWarden.Audio
             Instance = this;
             Application.runInBackground = true;
 
-            // Enforce subtle, non-intrusive volume levels lowered by 10%
-            baseVolume = Mathf.Min(baseVolume, 0.18f);
-            detectionVolume = Mathf.Min(detectionVolume, 0.234f);
-            chaseVolume = Mathf.Min(chaseVolume, 0.288f);
+            // Enforce subtle, non-intrusive volume levels lowered by an additional 10%
+            baseVolume = Mathf.Min(baseVolume, 0.162f);
+            detectionVolume = Mathf.Min(detectionVolume, 0.210f);
+            chaseVolume = Mathf.Min(chaseVolume, 0.259f);
             _targetVolume = baseVolume;
 
             _audioSource = GetComponent<AudioSource>();
