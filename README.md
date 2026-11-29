@@ -104,13 +104,9 @@ To deactivate the planetary detonation grid, Batman must infiltrate and neutrali
 
 ---
 
-## 🏆 S-RANK CLEARANCE & VICTORY SCREEN
+## 🏆 CLEARANCE & VICTORY
 
 Neutralizing all **5 bombs** unlocks the **Emerald Extraction Skybeam** at the far north end of the district. Entering the skybeam secures the sector and generates your **Vigilante Telemetry Clearance**:
-
-<p align="center">
-  <img src="docs/victory_screen.png" width="85%" alt="Batman Gotham City — Victory Screen" />
-</p>
 
 - **S - RANK (PHANTOM KNIGHT)**: All 5 charges defused in under 3:00 without taking ghost damage.
 - **A - RANK (DARK DETECTIVE)**: All 5 charges defused with minimal alerts.
