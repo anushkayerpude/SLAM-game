@@ -51,6 +51,11 @@ namespace NightWarden.UI
         private RectTransform _titleBatEmblemRect;
         private bool _isShowingTitleScreen = true;
 
+        // Difficulty Screen Handles
+        private GameObject _difficultyCardObj;
+        private CanvasGroup _difficultyCanvasGroup;
+        private bool _isShowingDifficultyScreen = false;
+
         // UI Handles
         private GameObject _canvasObj;
         private Canvas _canvas;
@@ -286,6 +291,10 @@ namespace NightWarden.UI
             // --- 2.5 FULLSCREEN CINEMATIC TITLE SCREEN ---
             _titleScreenObj = BuildTitleScreenUI(_canvasObj.transform, font);
 
+            // --- 2.8 DIFFICULTY SELECTION CARD ---
+            _difficultyCardObj = BuildDifficultyScreenUI(_canvasObj.transform, font);
+            _difficultyCardObj.SetActive(false);
+
             // --- 3. MAIN TACTICAL STORY CARD ---
             Vector2 cardSize = new Vector2(940f, 580f);
             GameObject card = new GameObject("StorylineCard");
@@ -493,6 +502,165 @@ namespace NightWarden.UI
             return titleObj;
         }
 
+        private GameObject BuildDifficultyScreenUI(Transform parent, Font font)
+        {
+            GameObject diffObj = new GameObject("DifficultyCard_Cinematic");
+            diffObj.transform.SetParent(parent, false);
+            var rect = diffObj.AddComponent<RectTransform>();
+            rect.sizeDelta = new Vector2(1060f, 610f);
+            rect.anchoredPosition = Vector2.zero;
+
+            _difficultyCanvasGroup = diffObj.AddComponent<CanvasGroup>();
+            _difficultyCanvasGroup.alpha = 0f;
+
+            var cardImg = diffObj.AddComponent<Image>();
+            cardImg.color = ColDeepPlum;
+            if (_sprDoodleCard != null)
+            {
+                cardImg.sprite = _sprDoodleCard;
+                cardImg.type = Image.Type.Sliced;
+            }
+
+            // Sketchy Border
+            if (_sprDoodleBorder != null)
+            {
+                GameObject borderObj = new GameObject("CardBorder");
+                borderObj.transform.SetParent(diffObj.transform, false);
+                var borderRect = borderObj.AddComponent<RectTransform>();
+                borderRect.anchorMin = Vector2.zero;
+                borderRect.anchorMax = Vector2.one;
+                borderRect.offsetMin = Vector2.zero;
+                borderRect.offsetMax = Vector2.zero;
+                var bImg = borderObj.AddComponent<Image>();
+                bImg.sprite = _sprDoodleBorder;
+                bImg.type = Image.Type.Sliced;
+                bImg.color = ColCardBorder;
+                bImg.raycastTarget = false;
+            }
+
+            // Bat Emblem Doodle
+            if (_sprDoodleBatEmblem != null)
+            {
+                GameObject batObj = new GameObject("BatEmblem");
+                batObj.transform.SetParent(diffObj.transform, false);
+                var batRect = batObj.AddComponent<RectTransform>();
+                batRect.anchoredPosition = new Vector2(0f, 252f);
+                batRect.sizeDelta = new Vector2(90f, 45f);
+                var batImg = batObj.AddComponent<Image>();
+                batImg.sprite = _sprDoodleBatEmblem;
+                batImg.color = ColNudeGlow;
+                batImg.raycastTarget = false;
+            }
+
+            // Main Header Title
+            var title = CreateLabel(diffObj.transform, "CHOOSE YOUR DIFFICULTY LEVEL", font, 28, FontStyle.Bold,
+                ColBlushCream, new Vector2(0f, 210f), new Vector2(980f, 38f));
+            var shadow = title.gameObject.AddComponent<Shadow>();
+            shadow.effectDistance = new Vector2(1.5f, -1.5f);
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.75f);
+
+            // Subtitle
+            CreateLabel(diffObj.transform, "SELECT MISSION THREAT PROFILE  •  DEFUSAL IMMUNITY GUARANTEED IN ALL TIERS", font, 12, FontStyle.Bold,
+                ColNudeGlow, new Vector2(0f, 178f), new Vector2(900f, 24f));
+
+            // Accent divider
+            CreateBar(diffObj.transform, new Vector2(0f, 158f), new Vector2(980f, 1.5f), new Color(0.70f, 0.35f, 0.50f, 0.40f));
+
+            Vector2 colSize = new Vector2(310f, 340f);
+
+            // 1. EASY
+            string easyBullets = "• Phantoms roam wide outer rings (14-18m)\n• Generous 7.5m safe bomb sanctuary\n• Fast disengagement windows (9m break)\n• Relaxed 10-minute countdown\n• Defusal 100% immune to ghosts";
+            CreateDifficultyOptionCard(diffObj.transform, "EASY", "CASUAL INFILTRATION", easyBullets, font,
+                new Vector2(-340f, -25f), colSize,
+                new Color(0.28f, 0.92f, 0.70f), new Color(0.16f, 0.50f, 0.36f, 1f), new Color(0.24f, 0.68f, 0.48f, 1f),
+                () => SelectDifficulty(NightWarden.Core.GameDifficulty.Easy));
+
+            // 2. MEDIUM
+            string medBullets = "• Ghosts actively stalk Batman on sight!\n• Must sprint & turn corners to escape\n• Roomy 6.0m safe bomb sanctuary\n• Standard 8-minute countdown\n• Defusal 100% immune to ghosts";
+            CreateDifficultyOptionCard(diffObj.transform, "MEDIUM", "TACTICAL ESCAPE", medBullets, font,
+                new Vector2(0f, -25f), colSize,
+                new Color(0.98f, 0.78f, 0.28f), new Color(0.68f, 0.46f, 0.16f, 1f), new Color(0.88f, 0.58f, 0.20f, 1f),
+                () => SelectDifficulty(NightWarden.Core.GameDifficulty.Medium));
+
+            // 3. HARD
+            string hardBullets = "• Relentless ghosts guard approaches (9-13m)\n• Hard to reach the bombs through corridors\n• Tight 4.5m bomb sanctuary perimeter\n• Demanding 6-minute countdown\n• Defusal 100% immune to ghosts";
+            CreateDifficultyOptionCard(diffObj.transform, "HARD", "CORRIDOR SIEGE", hardBullets, font,
+                new Vector2(340f, -25f), colSize,
+                new Color(0.95f, 0.30f, 0.40f), new Color(0.70f, 0.18f, 0.26f, 1f), new Color(0.90f, 0.24f, 0.35f, 1f),
+                () => SelectDifficulty(NightWarden.Core.GameDifficulty.Hard));
+
+            // Bottom Bar: Back to Briefing & Shortcuts
+            CreateActionPillButton(diffObj.transform, "Btn_BackToBriefing", "← REVIEW BRIEFING", font,
+                new Vector2(-360f, -250f), new Vector2(210f, 38f),
+                new Color(0.20f, 0.08f, 0.16f, 0.92f), new Color(0.32f, 0.14f, 0.26f, 1f), ColMutedRose,
+                OnBackToBriefingClicked, out _, out _);
+
+            CreateLabel(diffObj.transform, "Hotkeys:  [1] Easy   •   [2] Medium   •   [3] Hard   •   [ESC] Review Briefing", font, 12, FontStyle.Italic,
+                new Color(0.75f, 0.52f, 0.62f, 0.75f), new Vector2(140f, -250f), new Vector2(620f, 26f));
+
+            return diffObj;
+        }
+
+        private GameObject CreateDifficultyOptionCard(Transform parent, string title, string subtitle, string bullets,
+            Font font, Vector2 pos, Vector2 size, Color badgeColor, Color btnColor, Color btnHoverColor,
+            UnityEngine.Events.UnityAction onClick)
+        {
+            GameObject col = new GameObject("Col_" + title);
+            col.transform.SetParent(parent, false);
+            var rect = col.AddComponent<RectTransform>();
+            rect.anchoredPosition = pos;
+            rect.sizeDelta = size;
+
+            var bg = col.AddComponent<Image>();
+            bg.color = new Color(0.06f, 0.035f, 0.055f, 0.94f);
+            if (_sprDoodleCard != null)
+            {
+                bg.sprite = _sprDoodleCard;
+                bg.type = Image.Type.Sliced;
+            }
+
+            // Sketchy Border
+            if (_sprDoodleBorder != null)
+            {
+                GameObject borderObj = new GameObject("Border");
+                borderObj.transform.SetParent(col.transform, false);
+                var bRect = borderObj.AddComponent<RectTransform>();
+                bRect.anchorMin = Vector2.zero;
+                bRect.anchorMax = Vector2.one;
+                bRect.offsetMin = Vector2.zero;
+                bRect.offsetMax = Vector2.zero;
+                var bImg = borderObj.AddComponent<Image>();
+                bImg.sprite = _sprDoodleBorder;
+                bImg.type = Image.Type.Sliced;
+                bImg.color = new Color(badgeColor.r, badgeColor.g, badgeColor.b, 0.65f);
+                bImg.raycastTarget = false;
+            }
+
+            // Top Badge Pill
+            CreatePillBadge(col.transform, title, font, 15, new Vector2(0f, 130f), new Vector2(230f, 34f),
+                new Color(badgeColor.r * 0.25f, badgeColor.g * 0.25f, badgeColor.b * 0.25f, 0.95f), badgeColor, out _);
+
+            // Subtitle
+            CreateLabel(col.transform, subtitle, font, 11, FontStyle.Italic,
+                new Color(0.92f, 0.85f, 0.90f, 0.85f), new Vector2(0f, 98f), new Vector2(270f, 22f));
+
+            // Accent divider
+            CreateBar(col.transform, new Vector2(0f, 84f), new Vector2(250f, 1f), new Color(badgeColor.r, badgeColor.g, badgeColor.b, 0.35f));
+
+            // Bullet points
+            var bulletLabel = CreateLabel(col.transform, bullets, font, 12, FontStyle.Normal,
+                ColBlushCream, new Vector2(0f, -5f), new Vector2(265f, 160f));
+            bulletLabel.alignment = TextAnchor.MiddleLeft;
+            bulletLabel.lineSpacing = 1.25f;
+
+            // Action Button
+            CreateActionPillButton(col.transform, "Btn_Select_" + title, "SELECT " + title + " ➔", font,
+                new Vector2(0f, -125f), new Vector2(240f, 44f),
+                btnColor, btnHoverColor, ColBlushCream, onClick, out _, out _);
+
+            return col;
+        }
+
         public void OnCommenceBriefingClicked()
         {
             if (_isLaunching) return;
@@ -605,6 +773,27 @@ namespace NightWarden.UI
                 if (UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame) cancelPressed = true;
             }
 #endif
+            if (_isShowingDifficultyScreen && !_isLaunching)
+            {
+                if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1))
+                {
+                    SelectDifficulty(NightWarden.Core.GameDifficulty.Easy);
+                }
+                else if (Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2))
+                {
+                    SelectDifficulty(NightWarden.Core.GameDifficulty.Medium);
+                }
+                else if (Input.GetKeyDown(KeyCode.Alpha3) || Input.GetKeyDown(KeyCode.Keypad3))
+                {
+                    SelectDifficulty(NightWarden.Core.GameDifficulty.Hard);
+                }
+                else if (cancelPressed)
+                {
+                    OnBackToBriefingClicked();
+                }
+                return;
+            }
+
             if (confirmPressed)
             {
                 if (_isShowingTitleScreen)
@@ -633,7 +822,9 @@ namespace NightWarden.UI
             _bottomLetterbox.anchoredPosition = Vector2.zero;
 
             _isShowingTitleScreen = true;
+            _isShowingDifficultyScreen = false;
             if (_cardRect != null) _cardRect.gameObject.SetActive(false);
+            if (_difficultyCardObj != null) _difficultyCardObj.SetActive(false);
 
             if (_titleScreenObj != null)
             {
@@ -672,7 +863,7 @@ namespace NightWarden.UI
                 }
                 else
                 {
-                    _btnPrimaryText.text = "🦇 INFILTRATE GOTHAM";
+                    _btnPrimaryText.text = "CHOOSE DIFFICULTY ➔";
                     _btnPrimaryImg.color = new Color(0.78f, 0.25f, 0.44f, 1.0f);
                 }
             }
@@ -755,10 +946,105 @@ namespace NightWarden.UI
             }
             else
             {
-                // Act 3 completed -> Begin game!
-                _isLaunching = true;
-                StartCoroutine(LaunchMissionSequence());
+                // Storyline completed! Transition to Difficulty Selection Screen
+                StartCoroutine(TransitionToDifficultyRoutine());
             }
+        }
+
+        private IEnumerator TransitionToDifficultyRoutine()
+        {
+            if (_audioSource != null && _pingClip != null)
+            {
+                _audioSource.pitch = 1.1f;
+                _audioSource.PlayOneShot(_pingClip, 0.45f);
+            }
+
+            if (_cardCanvasGroup != null)
+            {
+                yield return StartCoroutine(FadeOutRoutine(_cardCanvasGroup, 0.50f));
+            }
+            if (_cardRect != null) _cardRect.gameObject.SetActive(false);
+
+            _isShowingDifficultyScreen = true;
+            if (_difficultyCardObj != null)
+            {
+                _difficultyCardObj.SetActive(true);
+                if (_difficultyCanvasGroup != null)
+                {
+                    yield return StartCoroutine(FadeInRoutine(_difficultyCanvasGroup, 0.85f));
+                }
+            }
+        }
+
+        private IEnumerator TransitionTitleToDifficultyRoutine()
+        {
+            if (_audioSource != null && _pingClip != null)
+            {
+                _audioSource.pitch = 1.0f;
+                _audioSource.PlayOneShot(_pingClip, 0.45f);
+            }
+
+            yield return StartCoroutine(FadeOutRoutine(_titleScreenCanvasGroup, 0.85f));
+
+            if (_titleScreenObj != null) _titleScreenObj.SetActive(false);
+            _isShowingTitleScreen = false;
+
+            _isShowingDifficultyScreen = true;
+            if (_difficultyCardObj != null)
+            {
+                _difficultyCardObj.SetActive(true);
+                if (_difficultyCanvasGroup != null)
+                {
+                    yield return StartCoroutine(FadeInRoutine(_difficultyCanvasGroup, 0.85f));
+                }
+            }
+        }
+
+        public void OnBackToBriefingClicked()
+        {
+            if (_isLaunching) return;
+            StartCoroutine(BackToBriefingRoutine());
+        }
+
+        private IEnumerator BackToBriefingRoutine()
+        {
+            if (_difficultyCanvasGroup != null)
+            {
+                yield return StartCoroutine(FadeOutRoutine(_difficultyCanvasGroup, 0.45f));
+            }
+            if (_difficultyCardObj != null) _difficultyCardObj.SetActive(false);
+            _isShowingDifficultyScreen = false;
+
+            if (_cardRect != null)
+            {
+                _cardRect.gameObject.SetActive(true);
+                if (_cardCanvasGroup != null)
+                {
+                    yield return StartCoroutine(FadeInRoutine(_cardCanvasGroup, 0.75f));
+                }
+            }
+
+            _currentActIndex = 2; // Return to controls act
+            DisplayAct(_currentActIndex, false);
+        }
+
+        public void SelectDifficulty(NightWarden.Core.GameDifficulty difficulty)
+        {
+            if (_isLaunching) return;
+            _isLaunching = true;
+
+            if (_audioSource != null && _pingClip != null)
+            {
+                _audioSource.pitch = (difficulty == NightWarden.Core.GameDifficulty.Hard) ? 1.25f : ((difficulty == NightWarden.Core.GameDifficulty.Medium) ? 1.10f : 0.95f);
+                _audioSource.PlayOneShot(_pingClip, 0.65f);
+            }
+
+            if (NightWarden.Core.GameManager.Instance != null)
+            {
+                NightWarden.Core.GameManager.Instance.SetDifficulty(difficulty);
+            }
+
+            StartCoroutine(LaunchMissionSequence());
         }
 
         private IEnumerator TransitionToNextActRoutine(int nextIndex)
@@ -777,8 +1063,8 @@ namespace NightWarden.UI
         public void OnSkipClicked()
         {
             if (_isLaunching) return;
-            _isLaunching = true;
-            StartCoroutine(LaunchMissionSequence());
+            // Quick Infiltrate goes straight to Difficulty Selection
+            StartCoroutine(TransitionTitleToDifficultyRoutine());
         }
 
         private IEnumerator LaunchMissionSequence()

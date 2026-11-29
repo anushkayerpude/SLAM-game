@@ -15,10 +15,17 @@ namespace NightWarden.Core
         Victory
     }
 
+    public enum GameDifficulty
+    {
+        Easy,
+        Medium,
+        Hard
+    }
+
     /// <summary>
     /// Master coordinator for Night Warden: Echo Protocol.
-    /// Manages the shared 6-minute bomb timer, defusal counting, extraction point activation,
-    /// and win/loss state transitions.
+    /// Manages the shared bomb timer, defusal counting, extraction point activation,
+    /// dynamic difficulty scaling, and win/loss state transitions.
     /// </summary>
     public class GameManager : MonoBehaviour
     {
@@ -34,6 +41,11 @@ namespace NightWarden.Core
         [SerializeField] private int maxSmokePellets = 3; // Second chances on guard contact
         private int _smokePelletsRemaining = 3;
 
+        [Header("Difficulty")]
+        [SerializeField] private GameDifficulty currentDifficulty = GameDifficulty.Easy;
+        public static GameDifficulty SelectedDifficulty { get; set; } = GameDifficulty.Easy;
+        public GameDifficulty CurrentDifficulty => SelectedDifficulty;
+
         [Header("State")]
         [SerializeField] private GameState currentState = GameState.StoryIntro;
 
@@ -45,6 +57,7 @@ namespace NightWarden.Core
         public event Action<GameState> OnGameStateChanged;
         public event Action<int, int> OnBombProgressChanged; // (defused, total)
         public event Action<int> OnSmokePelletUsed; // (charges remaining)
+        public event Action<GameDifficulty> OnDifficultyChanged;
 
         public GameState CurrentState => currentState;
         public float TotalTimeSeconds => totalTimeSeconds;
@@ -56,6 +69,42 @@ namespace NightWarden.Core
         public string EndGameReason => _endGameReason;
         public int SmokePelletsRemaining => _smokePelletsRemaining;
         public bool IsDetectiveMode => detectiveMode;
+
+        public void SetDifficulty(GameDifficulty difficulty)
+        {
+            SelectedDifficulty = difficulty;
+            currentDifficulty = difficulty;
+
+            // Tune mission parameters based on difficulty
+            if (difficulty == GameDifficulty.Easy)
+            {
+                totalTimeSeconds = 600f; // 10 minutes
+                maxSmokePellets = 3;
+            }
+            else if (difficulty == GameDifficulty.Medium)
+            {
+                totalTimeSeconds = 480f; // 8 minutes
+                maxSmokePellets = 3;
+            }
+            else if (difficulty == GameDifficulty.Hard)
+            {
+                totalTimeSeconds = 360f; // 6 minutes
+                maxSmokePellets = 2;
+            }
+
+            _smokePelletsRemaining = maxSmokePellets;
+            _timeRemaining = totalTimeSeconds;
+
+            OnDifficultyChanged?.Invoke(difficulty);
+
+            var allGuards = FindObjectsByType<NightWarden.AI.GuardAI>();
+            foreach (var g in allGuards)
+            {
+                if (g != null) g.ApplyDifficulty(difficulty);
+            }
+
+            Debug.Log($"<color=#ffaa00><b>[GameManager]</b> Difficulty set to: {difficulty} (Timer: {totalTimeSeconds}s, Pellets: {maxSmokePellets})</color>");
+        }
 
         private void Awake()
         {

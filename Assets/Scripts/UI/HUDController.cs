@@ -75,6 +75,7 @@ namespace NightWarden.UI
         private Text _victoryTimeText;
         private Text _victoryBombsText;
         private Text _victoryStatusDotText;
+        private Text _pauseDifficultyText;
         private Coroutine _victoryAnimCoroutine;
         private Coroutine _gameOverAnimCoroutine;
 
@@ -243,6 +244,10 @@ namespace NightWarden.UI
                 if (state == GameState.Paused)
                 {
                     pausePanel.SetActive(true);
+                    if (_pauseDifficultyText != null && GameManager.Instance != null)
+                    {
+                        _pauseDifficultyText.text = $"MISSION THREAT: {GameManager.Instance.CurrentDifficulty.ToString().ToUpper()}";
+                    }
                     if (_pauseCanvasGroup != null)
                     {
                         StartCoroutine(FadeInRoutine(_pauseCanvasGroup, 0.50f));
@@ -261,7 +266,8 @@ namespace NightWarden.UI
                 {
                     if (gameOverReasonText != null && GameManager.Instance != null)
                     {
-                        gameOverReasonText.text = GameManager.Instance.EndGameReason;
+                        string diff = GameManager.Instance.CurrentDifficulty.ToString().ToUpper();
+                        gameOverReasonText.text = $"{GameManager.Instance.EndGameReason}\n[THREAT PROFILE: {diff}]";
                     }
 
                     if (_gameOverCanvasGroup != null)
@@ -370,15 +376,17 @@ namespace NightWarden.UI
             {
                 _victoryTimeText.text = $"{eMins:00}:{eSecs:00}";
             }
+            string diff = gm != null ? gm.CurrentDifficulty.ToString().ToUpper() : "EASY";
+
             if (_victoryBombsText != null)
             {
-                _victoryBombsText.text = $"{defused} / {total}";
+                _victoryBombsText.text = $"{defused} / {total}  [{diff}]";
             }
 
             if (victoryStatsText != null)
             {
                 victoryStatsText.text =
-                    $"ALL {defused}/{total} BOMBS DEFUSED  •  EXTRACTION COMPLETE\n" +
+                    $"ALL {defused}/{total} BOMBS DEFUSED  •  PROTOCOL: {diff}\n" +
                     $"TIME: {eMins:00}:{eSecs:00}  •  TIME REMAINING: {rMins:00}:{rSecs:00}\n" +
                     $"SMOKE PELLETS: {pellets}/3  •  RANK: {rankTitle}";
             }
@@ -672,8 +680,11 @@ namespace NightWarden.UI
                 new Color(0.06f, 0.08f, 0.14f, 0.96f), new Color(0.35f, 0.72f, 0.95f, 0.85f),
                 _sprDoodleCard, _sprDoodleBorder);
 
-            CreateLabel(card.transform, "TACTICAL PAUSE", font, 40, FontStyle.Bold,
-                new Color(0.70f, 0.90f, 1f, 1f), new Vector2(0f, 150f), new Vector2(440f, 50f));
+            CreateLabel(card.transform, "TACTICAL PAUSE", font, 36, FontStyle.Bold,
+                new Color(0.70f, 0.90f, 1f, 1f), new Vector2(0f, 155f), new Vector2(440f, 44f));
+
+            _pauseDifficultyText = CreateLabel(card.transform, "THREAT: EASY", font, 12, FontStyle.Bold,
+                new Color(0.98f, 0.78f, 0.35f, 0.95f), new Vector2(0f, 120f), new Vector2(380f, 24f));
 
             CreateActionPillButton(card.transform, "Btn_Resume", "RESUME", font,
                 new Vector2(0f, 65f), new Vector2(280f, 48f),

@@ -72,12 +72,88 @@ namespace NightWarden.AI
         private float _fleeCooldownTimer = 0f;
         private Light _flashlight;
 
+        [Header("Difficulty Dynamic Tuning")]
+        private float _currentSanctuaryRadius = 7.5f;
+        private float _currentEscapeDistance = 9.0f;
+        private float _currentLostSightBreakTime = 1.0f;
+        private float _currentFleeCooldownDuration = 4.0f;
+        private float _currentBombOrbitMin = 14.0f;
+        private float _currentBombOrbitMax = 18.0f;
+        private GameDifficulty _currentDifficulty = GameDifficulty.Easy;
+
         public const float BOMB_SANCTUARY_RADIUS = 7.5f;
 
         public GuardState CurrentState => currentState;
         public bool IsEliminated => _isEliminated;
         public bool IsStunned => _isStunned;
         public float DetectionProgress => _detectionProgress;
+        public GameDifficulty CurrentDifficulty => _currentDifficulty;
+
+        public void ApplyDifficulty(GameDifficulty difficulty)
+        {
+            _currentDifficulty = difficulty;
+
+            switch (difficulty)
+            {
+                case GameDifficulty.Easy:
+                    // Easy: current relaxed version with wide bomb sanctuary and easy escape
+                    patrolSpeed = 1.8f;
+                    investigateSpeed = 2.1f;
+                    chaseSpeed = 2.6f;
+                    visionRange = 8.5f;
+                    visionFov = 60f;
+                    detectionTimeToChase = 2.5f;
+                    hearingThreshold = 0.22f;
+                    _currentSanctuaryRadius = 7.5f;
+                    _currentEscapeDistance = 9.0f;
+                    _currentLostSightBreakTime = 1.0f;
+                    _currentFleeCooldownDuration = 4.0f;
+                    _currentBombOrbitMin = 14.0f;
+                    _currentBombOrbitMax = 18.0f;
+                    break;
+
+                case GameDifficulty.Medium:
+                    // Medium: Ghosts actively stalk Batman on sight; sprint and break sight to escape; defusal is 100% immune
+                    patrolSpeed = 2.1f;
+                    investigateSpeed = 2.5f;
+                    chaseSpeed = 3.1f; // Player walks 3.6, sprints 6.4 - player must sprint to outrun
+                    visionRange = 11.0f;
+                    visionFov = 70f;
+                    detectionTimeToChase = 1.8f;
+                    hearingThreshold = 0.16f;
+                    _currentSanctuaryRadius = 6.0f;
+                    _currentEscapeDistance = 13.5f;
+                    _currentLostSightBreakTime = 1.6f;
+                    _currentFleeCooldownDuration = 3.0f;
+                    _currentBombOrbitMin = 11.0f;
+                    _currentBombOrbitMax = 15.0f;
+                    break;
+
+                case GameDifficulty.Hard:
+                    // Hard: Ghosts guard approaches tightly; hard to reach bomb through corridors, but defusal is 100% immune
+                    patrolSpeed = 2.4f;
+                    investigateSpeed = 2.8f;
+                    chaseSpeed = 3.4f; // Player sprints 6.4 - sprinting and stealth cover required
+                    visionRange = 13.0f;
+                    visionFov = 75f;
+                    detectionTimeToChase = 1.3f;
+                    hearingThreshold = 0.12f;
+                    _currentSanctuaryRadius = 4.5f; // Tightly guards perimeter, safe at bomb
+                    _currentEscapeDistance = 16.0f;
+                    _currentLostSightBreakTime = 2.2f;
+                    _currentFleeCooldownDuration = 2.0f;
+                    _currentBombOrbitMin = 9.0f;
+                    _currentBombOrbitMax = 13.0f;
+                    break;
+            }
+
+            if (_agent != null && _agent.isOnNavMesh)
+            {
+                if (currentState == GuardState.Patrol) _agent.speed = patrolSpeed;
+                else if (currentState == GuardState.Chase) _agent.speed = chaseSpeed;
+                else if (currentState == GuardState.Investigate) _agent.speed = investigateSpeed;
+            }
+        }
 
         private void Awake()
         {
@@ -169,6 +245,7 @@ namespace NightWarden.AI
             if (GameManager.Instance != null)
             {
                 GameManager.Instance.OnBombProgressChanged += HandleBombProgressChanged;
+                GameManager.Instance.OnDifficultyChanged += ApplyDifficulty;
             }
         }
 
@@ -182,6 +259,7 @@ namespace NightWarden.AI
             if (GameManager.Instance != null)
             {
                 GameManager.Instance.OnBombProgressChanged -= HandleBombProgressChanged;
+                GameManager.Instance.OnDifficultyChanged -= ApplyDifficulty;
             }
         }
 
@@ -220,6 +298,16 @@ namespace NightWarden.AI
 
         private void Start()
         {
+            // Sync initial difficulty from GameManager
+            if (GameManager.Instance != null)
+            {
+                ApplyDifficulty(GameManager.Instance.CurrentDifficulty);
+            }
+            else
+            {
+                ApplyDifficulty(GameDifficulty.Easy);
+            }
+
             // Ensure guard snaps to NavMesh on start
             if (NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 3.0f, NavMesh.AllAreas))
             {
@@ -301,13 +389,13 @@ namespace NightWarden.AI
             if (assignedBomb != null && !assignedBomb.IsDefused)
             {
                 float distGhostToBomb = Vector3.Distance(transform.position, assignedBomb.transform.position);
-                if (distGhostToBomb < 8.0f)
+                if (distGhostToBomb < _currentSanctuaryRadius + 0.5f)
                 {
                     // Ghost drifted too close to the bomb sanctuary! Repel outward to outer orbit
                     Vector3 away = (transform.position - assignedBomb.transform.position).normalized;
                     away.y = 0;
                     if (away.sqrMagnitude < 0.01f) away = Vector3.forward;
-                    Vector3 repelPos = assignedBomb.transform.position + away * 14.5f;
+                    Vector3 repelPos = assignedBomb.transform.position + away * (_currentBombOrbitMin + 0.5f);
                     if (NavMesh.SamplePosition(repelPos, out NavMeshHit rHit, 6.0f, NavMesh.AllAreas))
                     {
                         if (_agent != null && _agent.isOnNavMesh)
@@ -325,7 +413,7 @@ namespace NightWarden.AI
                 _detectionProgress = 0f;
                 if (currentState == GuardState.Chase || currentState == GuardState.Investigate)
                 {
-                    _fleeCooldownTimer = 4.0f;
+                    _fleeCooldownTimer = _currentFleeCooldownDuration;
                     TransitionTo(GuardState.Patrol);
                 }
             }
@@ -400,7 +488,7 @@ namespace NightWarden.AI
             // 1. Defusing bomb or in interaction range
             if (IsPlayerDefusing()) return true;
             // 2. Inside the safe perimeter of any active bomb (sanctuary)
-            if (IsPlayerInBombSanctuary(_playerTransform, BOMB_SANCTUARY_RADIUS)) return true;
+            if (IsPlayerInBombSanctuary(_playerTransform, _currentSanctuaryRadius)) return true;
             // 3. Respawn grace period
             if (ThirdPersonPlayerController.Instance != null && ThirdPersonPlayerController.Instance.HasRespawnGracePeriod) return true;
             return false;
@@ -655,12 +743,12 @@ namespace NightWarden.AI
 
         private void SetNextPatrolDestination()
         {
-            // Haunt on an outer orbit around active bomb (14m - 18m away, completely clear of the 7.5m bomb sanctuary)
+            // Haunt on an outer orbit around active bomb (dynamic perimeter based on difficulty)
             if (assignedBomb != null && !assignedBomb.IsDefused)
             {
                 _bombOrbitAngle += Random.Range(65f, 115f);
                 float rad = _bombOrbitAngle * Mathf.Deg2Rad;
-                Vector3 offset = new Vector3(Mathf.Cos(rad), 0f, Mathf.Sin(rad)) * Random.Range(14.0f, 18.0f);
+                Vector3 offset = new Vector3(Mathf.Cos(rad), 0f, Mathf.Sin(rad)) * Random.Range(_currentBombOrbitMin, _currentBombOrbitMax);
                 Vector3 targetPos = assignedBomb.transform.position + offset;
                 if (NavMesh.SamplePosition(targetPos, out NavMeshHit bHit, 6.0f, NavMesh.AllAreas))
                 {
@@ -709,19 +797,19 @@ namespace NightWarden.AI
             {
                 _chaseLostSightTimer = 0f;
                 _detectionProgress = 0f;
-                _fleeCooldownTimer = 4.0f;
+                _fleeCooldownTimer = _currentFleeCooldownDuration;
                 TransitionTo(GuardState.Patrol);
                 return;
             }
 
             float distToPlayer = Vector3.Distance(transform.position, _playerTransform.position);
 
-            // Escape Check 1: If player gets more than 9.0m away, ghost gives up! Batman successfully escaped!
-            if (distToPlayer > 9.0f)
+            // Escape Check 1: If player gets further than difficulty-tuned escape leash, ghost gives up!
+            if (distToPlayer > _currentEscapeDistance)
             {
                 _chaseLostSightTimer = 0f;
                 _detectionProgress = 0f;
-                _fleeCooldownTimer = 4.0f;
+                _fleeCooldownTimer = _currentFleeCooldownDuration;
                 TransitionTo(GuardState.Patrol);
                 return;
             }
@@ -736,12 +824,12 @@ namespace NightWarden.AI
             else
             {
                 _chaseLostSightTimer += Time.deltaTime;
-                // Escape Check 2: If player broke line-of-sight for > 1.0s, ghost gives up! Batman slipped away!
-                if (_chaseLostSightTimer >= 1.0f)
+                // Escape Check 2: If player broke line-of-sight for dynamic threshold, ghost gives up!
+                if (_chaseLostSightTimer >= _currentLostSightBreakTime)
                 {
                     _chaseLostSightTimer = 0f;
                     _detectionProgress = 0f;
-                    _fleeCooldownTimer = 4.0f;
+                    _fleeCooldownTimer = _currentFleeCooldownDuration;
                     TransitionTo(GuardState.Patrol);
                     return;
                 }
