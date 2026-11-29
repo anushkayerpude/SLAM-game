@@ -69,7 +69,10 @@ namespace NightWarden.AI
         private float _detectionProgress = 0f;
         private float _chaseRepathTimer = 0f;
         private float _chaseLostSightTimer = 0f;
+        private float _fleeCooldownTimer = 0f;
         private Light _flashlight;
+
+        public const float BOMB_SANCTUARY_RADIUS = 7.5f;
 
         public GuardState CurrentState => currentState;
         public bool IsEliminated => _isEliminated;
@@ -78,6 +81,16 @@ namespace NightWarden.AI
 
         private void Awake()
         {
+            // Balance & clamp settings so ghosts are spooky but fair and never overpowered
+            patrolSpeed = Mathf.Min(patrolSpeed, 1.8f);
+            investigateSpeed = Mathf.Min(investigateSpeed, 2.1f);
+            chaseSpeed = Mathf.Min(chaseSpeed, 2.6f);
+            visionRange = Mathf.Min(visionRange, 8.5f);
+            visionFov = Mathf.Min(visionFov, 60f);
+            detectionTimeToChase = Mathf.Max(detectionTimeToChase, 2.5f);
+            bombHauntRadius = Mathf.Max(bombHauntRadius, 15.0f);
+            instantKillRange = Mathf.Min(instantKillRange, 1.5f);
+
             _agent = GetComponent<NavMeshAgent>();
             _agent.speed = patrolSpeed;
             _agent.stoppingDistance = 0.6f;
@@ -275,43 +288,50 @@ namespace NightWarden.AI
 
             if (_agent.isOnNavMesh) _agent.isStopped = false;
 
-            // Active Bomb Haunting: Ghosts roam dynamic orbital perimeters around active bombs
+            // Active Bomb Haunting: Assign closest active bomb
             UpdateAssignedBomb();
 
-            // When player is defusing a bomb, ghosts DO NOT chase! They continue roaming their paths.
-            bool isDefusing = IsPlayerDefusing();
-            if (isDefusing)
+            // Disengagement cooldown timer
+            if (_fleeCooldownTimer > 0f)
+            {
+                _fleeCooldownTimer -= Time.deltaTime;
+            }
+
+            // Bomb Sanctuary Repulsion: Keep ghosts OUT of the inner bomb perimeter
+            if (assignedBomb != null && !assignedBomb.IsDefused)
+            {
+                float distGhostToBomb = Vector3.Distance(transform.position, assignedBomb.transform.position);
+                if (distGhostToBomb < 8.0f)
+                {
+                    // Ghost drifted too close to the bomb sanctuary! Repel outward to outer orbit
+                    Vector3 away = (transform.position - assignedBomb.transform.position).normalized;
+                    away.y = 0;
+                    if (away.sqrMagnitude < 0.01f) away = Vector3.forward;
+                    Vector3 repelPos = assignedBomb.transform.position + away * 14.5f;
+                    if (NavMesh.SamplePosition(repelPos, out NavMeshHit rHit, 6.0f, NavMesh.AllAreas))
+                    {
+                        if (_agent != null && _agent.isOnNavMesh)
+                        {
+                            _agent.SetDestination(rHit.position);
+                        }
+                    }
+                }
+            }
+
+            // Bomb Sanctuary & Defusal Safe Haven:
+            // When player reaches bomb or is defusing, ghosts MUST NOT come to him!
+            if (IsPlayerSafe())
             {
                 _detectionProgress = 0f;
                 if (currentState == GuardState.Chase || currentState == GuardState.Investigate)
                 {
+                    _fleeCooldownTimer = 4.0f;
                     TransitionTo(GuardState.Patrol);
                 }
             }
             else
             {
-                // Active Bomb Vicinity Stalking:
-                // When Batman approaches an active bomb, ghosts guarding it detect Batman and stalk towards him.
-                // Mildly difficult: ghost moves at 2.9m/s, and gives up if Batman retreats past 16.5m.
-                if (assignedBomb != null && !assignedBomb.IsDefused && _playerTransform != null)
-                {
-                    float distPlayerToBomb = Vector3.Distance(_playerTransform.position, assignedBomb.transform.position);
-                    float distGhostToPlayer = Vector3.Distance(transform.position, _playerTransform.position);
-
-                    if (distPlayerToBomb <= 13.5f && distGhostToPlayer <= 16.0f)
-                    {
-                        if (currentState != GuardState.Chase)
-                        {
-                            TransitionTo(GuardState.Chase);
-                        }
-                    }
-                    else if (currentState == GuardState.Chase && (distPlayerToBomb > 16.5f || distGhostToPlayer > 18.0f))
-                    {
-                        TransitionTo(GuardState.Patrol);
-                    }
-                }
-
-                // Vision detection if not chasing from bomb vicinity
+                // Line of Sight vision detection when player is NOT in bomb safe zone:
                 if (currentState != GuardState.Chase)
                 {
                     bool seesPlayer = CanSeePlayer();
@@ -329,7 +349,7 @@ namespace NightWarden.AI
                     }
                     else
                     {
-                        _detectionProgress = Mathf.Max(0f, _detectionProgress - Time.deltaTime * 0.5f);
+                        _detectionProgress = Mathf.Max(0f, _detectionProgress - Time.deltaTime * 0.8f);
                     }
                 }
             }
@@ -358,22 +378,58 @@ namespace NightWarden.AI
             CheckInstantLethalPassBy();
         }
 
+        public static bool IsPlayerInBombSanctuary(Transform player, float sanctuaryRadius = BOMB_SANCTUARY_RADIUS)
+        {
+            if (player == null) return false;
+            var bombs = BombObjective.AllBombs;
+            for (int i = 0; i < bombs.Count; i++)
+            {
+                var b = bombs[i];
+                if (b != null && !b.IsDefused)
+                {
+                    float d = Vector3.Distance(player.position, b.transform.position);
+                    if (d <= sanctuaryRadius) return true;
+                }
+            }
+            return false;
+        }
+
+        public bool IsPlayerSafe()
+        {
+            if (_playerTransform == null) return false;
+            // 1. Defusing bomb or in interaction range
+            if (IsPlayerDefusing()) return true;
+            // 2. Inside the safe perimeter of any active bomb (sanctuary)
+            if (IsPlayerInBombSanctuary(_playerTransform, BOMB_SANCTUARY_RADIUS)) return true;
+            // 3. Respawn grace period
+            if (ThirdPersonPlayerController.Instance != null && ThirdPersonPlayerController.Instance.HasRespawnGracePeriod) return true;
+            return false;
+        }
+
         private bool IsPlayerDefusing()
         {
-            if (_playerTransform == null || !WardenInput.GetDefuseHeld()) return false;
+            if (_playerTransform == null) return false;
 
-            if (assignedBomb != null && !assignedBomb.IsDefused && assignedBomb.IsPlayerInRange)
+            bool defuseHeld = WardenInput.GetDefuseHeld();
+
+            if (assignedBomb != null && !assignedBomb.IsDefused)
             {
-                return true;
+                if (assignedBomb.IsPlayerInRange || Vector3.Distance(_playerTransform.position, assignedBomb.transform.position) <= 4.5f)
+                {
+                    if (defuseHeld) return true;
+                }
             }
 
             var bombs = BombObjective.AllBombs;
             for (int i = 0; i < bombs.Count; i++)
             {
                 var b = bombs[i];
-                if (b != null && !b.IsDefused && b.IsPlayerInRange)
+                if (b != null && !b.IsDefused)
                 {
-                    return true;
+                    if (b.IsPlayerInRange || Vector3.Distance(_playerTransform.position, b.transform.position) <= 4.5f)
+                    {
+                        if (defuseHeld) return true;
+                    }
                 }
             }
             return false;
@@ -384,13 +440,7 @@ namespace NightWarden.AI
             if (_isEliminated || _isStunned) return;
             if (_playerTransform == null || GameManager.Instance == null) return;
             if (GameManager.Instance.CurrentState != GameState.Playing) return;
-            if (IsPlayerDefusing()) return; // 100% immune while defusing bomb!
-
-            // Invulnerability grace period on respawn
-            if (ThirdPersonPlayerController.Instance != null && ThirdPersonPlayerController.Instance.HasRespawnGracePeriod)
-            {
-                return;
-            }
+            if (IsPlayerSafe()) return; // 100% immune near bomb or defusing!
 
             float dist = Vector3.Distance(transform.position, _playerTransform.position);
             if (dist <= instantKillRange)
@@ -403,12 +453,7 @@ namespace NightWarden.AI
         {
             if (_isEliminated || _isStunned) return;
             if (GameManager.Instance == null || GameManager.Instance.CurrentState != GameState.Playing) return;
-            if (IsPlayerDefusing()) return; // 100% immune while defusing bomb!
-
-            if (ThirdPersonPlayerController.Instance != null && ThirdPersonPlayerController.Instance.HasRespawnGracePeriod)
-            {
-                return;
-            }
+            if (IsPlayerSafe()) return; // 100% immune near bomb or defusing!
 
             // Flash deep lethal crimson aura
             if (_flashlight != null)
@@ -450,7 +495,7 @@ namespace NightWarden.AI
 
         private void OnTriggerEnter(Collider other)
         {
-            if (IsPlayerDefusing()) return;
+            if (IsPlayerSafe()) return;
             if (other.CompareTag("Player"))
             {
                 TriggerGhostCatch();
@@ -459,7 +504,7 @@ namespace NightWarden.AI
 
         private void OnCollisionEnter(Collision collision)
         {
-            if (IsPlayerDefusing()) return;
+            if (IsPlayerSafe()) return;
             if (collision.gameObject.CompareTag("Player"))
             {
                 TriggerGhostCatch();
@@ -610,12 +655,12 @@ namespace NightWarden.AI
 
         private void SetNextPatrolDestination()
         {
-            // Haunt directly around active bomb in a dynamic perimeter
+            // Haunt on an outer orbit around active bomb (14m - 18m away, completely clear of the 7.5m bomb sanctuary)
             if (assignedBomb != null && !assignedBomb.IsDefused)
             {
                 _bombOrbitAngle += Random.Range(65f, 115f);
                 float rad = _bombOrbitAngle * Mathf.Deg2Rad;
-                Vector3 offset = new Vector3(Mathf.Cos(rad), 0f, Mathf.Sin(rad)) * Random.Range(bombHauntRadius * 0.7f, bombHauntRadius);
+                Vector3 offset = new Vector3(Mathf.Cos(rad), 0f, Mathf.Sin(rad)) * Random.Range(14.0f, 18.0f);
                 Vector3 targetPos = assignedBomb.transform.position + offset;
                 if (NavMesh.SamplePosition(targetPos, out NavMeshHit bHit, 6.0f, NavMesh.AllAreas))
                 {
@@ -659,6 +704,28 @@ namespace NightWarden.AI
         {
             if (_playerTransform == null) return;
 
+            // Sanctuary check: If player entered bomb safe haven or is defusing, drop chase immediately!
+            if (IsPlayerSafe())
+            {
+                _chaseLostSightTimer = 0f;
+                _detectionProgress = 0f;
+                _fleeCooldownTimer = 4.0f;
+                TransitionTo(GuardState.Patrol);
+                return;
+            }
+
+            float distToPlayer = Vector3.Distance(transform.position, _playerTransform.position);
+
+            // Escape Check 1: If player gets more than 9.0m away, ghost gives up! Batman successfully escaped!
+            if (distToPlayer > 9.0f)
+            {
+                _chaseLostSightTimer = 0f;
+                _detectionProgress = 0f;
+                _fleeCooldownTimer = 4.0f;
+                TransitionTo(GuardState.Patrol);
+                return;
+            }
+
             bool seesPlayer = CanSeePlayer();
             if (seesPlayer)
             {
@@ -669,13 +736,22 @@ namespace NightWarden.AI
             else
             {
                 _chaseLostSightTimer += Time.deltaTime;
+                // Escape Check 2: If player broke line-of-sight for > 1.0s, ghost gives up! Batman slipped away!
+                if (_chaseLostSightTimer >= 1.0f)
+                {
+                    _chaseLostSightTimer = 0f;
+                    _detectionProgress = 0f;
+                    _fleeCooldownTimer = 4.0f;
+                    TransitionTo(GuardState.Patrol);
+                    return;
+                }
             }
 
             // Stutter-free path updates to player position
             _chaseRepathTimer -= Time.deltaTime;
             if (_chaseRepathTimer <= 0f)
             {
-                _chaseRepathTimer = 0.12f;
+                _chaseRepathTimer = 0.15f;
                 Vector3 target = seesPlayer ? _playerTransform.position : _lastKnownPlayerPos;
                 if (NavMesh.SamplePosition(target, out NavMeshHit hit, 3.5f, NavMesh.AllAreas))
                 {
@@ -705,19 +781,6 @@ namespace NightWarden.AI
             if (lookDir.sqrMagnitude > 0.1f)
             {
                 transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(lookDir), Time.deltaTime * 8f);
-            }
-
-            // If player broke line of sight for > 2.5s and escaped far away (> 13m) or exceeds 18m
-            float distToPlayer = Vector3.Distance(transform.position, _playerTransform.position);
-            if (!seesPlayer && _chaseLostSightTimer > 2.5f && distToPlayer > 13f)
-            {
-                _investigationTarget = _lastKnownPlayerPos;
-                TransitionTo(GuardState.Patrol);
-            }
-            else if (distToPlayer > 18f)
-            {
-                _investigationTarget = _lastKnownPlayerPos;
-                TransitionTo(GuardState.Patrol);
             }
         }
 
@@ -752,7 +815,8 @@ namespace NightWarden.AI
         private void HandleNoiseEvent(NoiseEvent evt)
         {
             if (_isEliminated || _isStunned) return;
-            if (IsPlayerDefusing()) return; // Never disrupt player while defusing bomb!
+            if (IsPlayerSafe()) return; // Never disrupt player while near bomb or defusing!
+            if (_fleeCooldownTimer > 0f) return; // Player recently escaped - ignore escape noise!
             if (evt.Type == NoiseType.BombDefusing) return; // Silent defusal
 
             float perceivedNoise = NoiseSystem.Instance.CalculatePerceivedNoise(transform.position, evt);
@@ -771,6 +835,8 @@ namespace NightWarden.AI
         private bool CanSeePlayer()
         {
             if (_playerTransform == null) return false;
+            if (IsPlayerSafe()) return false; // 100% invisible/ignored inside bomb safe sanctuary or defusing!
+            if (_fleeCooldownTimer > 0f && currentState != GuardState.Chase) return false; // Grace after escaping
 
             bool isCrouched = ThirdPersonPlayerController.Instance != null && ThirdPersonPlayerController.Instance.IsCrouching;
             Vector3 eyePos = transform.position + Vector3.up * 1.6f;

@@ -3402,17 +3402,17 @@ MonoBehaviour:
   - {fileID: 1160294512}
   - {fileID: 267287786}
   - {fileID: 1149688216}
-  patrolSpeed: 2.2
+  patrolSpeed: 1.8
   waitTimeAtWaypoint: 3
-  investigateSpeed: 3.2
-  chaseSpeed: 3.8
-  searchDuration: 5
+  investigateSpeed: 2.1
+  chaseSpeed: 2.6
+  searchDuration: 3
   hearingThreshold: 0.2
-  instantKillRange: 1.6
+  instantKillRange: 1.5
   assignedBomb: {fileID: 1469304144}
-  bombHauntRadius: 9.5
-  visionRange: 12
-  visionFov: 75
+  bombHauntRadius: 15
+  visionRange: 8.5
+  visionFov: 60
   visionObstacleLayers:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -8147,17 +8147,17 @@ MonoBehaviour:
   - {fileID: 554033786}
   - {fileID: 717847202}
   - {fileID: 335034630}
-  patrolSpeed: 2.2
+  patrolSpeed: 1.8
   waitTimeAtWaypoint: 3
-  investigateSpeed: 3.2
-  chaseSpeed: 3.8
-  searchDuration: 5
+  investigateSpeed: 2.1
+  chaseSpeed: 2.6
+  searchDuration: 3
   hearingThreshold: 0.2
-  instantKillRange: 1.6
+  instantKillRange: 1.5
   assignedBomb: {fileID: 935810385}
-  bombHauntRadius: 9.5
-  visionRange: 12
-  visionFov: 75
+  bombHauntRadius: 15
+  visionRange: 8.5
+  visionFov: 60
   visionObstacleLayers:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -11973,17 +11973,17 @@ MonoBehaviour:
   - {fileID: 672765488}
   - {fileID: 1122607078}
   - {fileID: 1531195232}
-  patrolSpeed: 2.2
+  patrolSpeed: 1.8
   waitTimeAtWaypoint: 3
-  investigateSpeed: 3.2
-  chaseSpeed: 3.8
-  searchDuration: 5
+  investigateSpeed: 2.1
+  chaseSpeed: 2.6
+  searchDuration: 3
   hearingThreshold: 0.2
-  instantKillRange: 1.6
+  instantKillRange: 1.5
   assignedBomb: {fileID: 1148227620}
-  bombHauntRadius: 9.5
-  visionRange: 12
-  visionFov: 75
+  bombHauntRadius: 15
+  visionRange: 8.5
+  visionFov: 60
   visionObstacleLayers:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -17319,17 +17319,17 @@ MonoBehaviour:
   - {fileID: 1283957019}
   - {fileID: 278426006}
   - {fileID: 1246026288}
-  patrolSpeed: 2.2
+  patrolSpeed: 1.8
   waitTimeAtWaypoint: 3
-  investigateSpeed: 3.2
-  chaseSpeed: 3.8
-  searchDuration: 5
+  investigateSpeed: 2.1
+  chaseSpeed: 2.6
+  searchDuration: 3
   hearingThreshold: 0.2
-  instantKillRange: 1.6
+  instantKillRange: 1.5
   assignedBomb: {fileID: 1591677935}
-  bombHauntRadius: 9.5
-  visionRange: 12
-  visionFov: 75
+  bombHauntRadius: 15
+  visionRange: 8.5
+  visionFov: 60
   visionObstacleLayers:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -22430,17 +22430,17 @@ MonoBehaviour:
   - {fileID: 210902030}
   - {fileID: 1831727025}
   - {fileID: 1092334541}
-  patrolSpeed: 2.2
+  patrolSpeed: 1.8
   waitTimeAtWaypoint: 3
-  investigateSpeed: 3.2
-  chaseSpeed: 3.8
-  searchDuration: 5
+  investigateSpeed: 2.1
+  chaseSpeed: 2.6
+  searchDuration: 3
   hearingThreshold: 0.2
-  instantKillRange: 1.6
+  instantKillRange: 1.5
   assignedBomb: {fileID: 781097448}
-  bombHauntRadius: 9.5
-  visionRange: 12
-  visionFov: 75
+  bombHauntRadius: 15
+  visionRange: 8.5
+  visionFov: 60
   visionObstacleLayers:
     serializedVersion: 2
     m_Bits: 4294967295
