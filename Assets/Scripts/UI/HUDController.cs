@@ -62,6 +62,7 @@ namespace NightWarden.UI
         private TakedownAction _takedownAction;
         private GameObject _endgameCanvasObj;
         private RectTransform _victoryCardRect;
+        private RectTransform _gameOverCardRect;
         private AudioSource _uiAudioSource;
         private AudioClip _victoryChimeClip;
 
@@ -72,6 +73,7 @@ namespace NightWarden.UI
         private Text _victoryBombsText;
         private Text _victoryStatusDotText;
         private Coroutine _victoryAnimCoroutine;
+        private Coroutine _gameOverAnimCoroutine;
 
         private void Awake()
         {
@@ -238,9 +240,18 @@ namespace NightWarden.UI
             if (gameOverPanel != null)
             {
                 gameOverPanel.SetActive(state == GameState.GameOver);
-                if (state == GameState.GameOver && gameOverReasonText != null && GameManager.Instance != null)
+                if (state == GameState.GameOver)
                 {
-                    gameOverReasonText.text = GameManager.Instance.EndGameReason + "\n\nClick [PLAY AGAIN] or press [ENTER] to retry.";
+                    if (gameOverReasonText != null && GameManager.Instance != null)
+                    {
+                        gameOverReasonText.text = GameManager.Instance.EndGameReason;
+                    }
+
+                    if (_gameOverCardRect != null)
+                    {
+                        if (_gameOverAnimCoroutine != null) StopCoroutine(_gameOverAnimCoroutine);
+                        _gameOverAnimCoroutine = StartCoroutine(AnimateVictoryEntrance(_gameOverCardRect));
+                    }
                 }
             }
 
@@ -424,6 +435,10 @@ namespace NightWarden.UI
             // Dark vignette overlay with subtle nocturnal plum tint
             GameObject overlay = CreateOverlay(parent, "Panel_Victory", new Color(0.035f, 0.015f, 0.028f, 0.90f));
 
+            // Cinematic Widescreen Letterbox Bars
+            CreateLetterboxBar(overlay.transform, "Letterbox_Top", true, 110f);
+            CreateLetterboxBar(overlay.transform, "Letterbox_Bottom", false, 110f);
+
             // Main doodly card: deep velvet carbon-plum with hand-drawn wobbly double sketchy border
             Vector2 cardSize = new Vector2(840f, 600f);
             GameObject card = CreateCard(overlay.transform, "VictoryCard_Doodle", cardSize,
@@ -513,31 +528,119 @@ namespace NightWarden.UI
 
         private GameObject BuildGameOverPanel(Transform parent, Font font)
         {
-            GameObject overlay = CreateOverlay(parent, "Panel_GameOver", new Color(0.09f, 0.02f, 0.03f, 0.86f));
-            GameObject card = CreateCard(overlay.transform, "GameOverCard", new Vector2(740f, 440f),
-                new Color(0.10f, 0.04f, 0.06f, 0.96f), new Color(0.95f, 0.24f, 0.28f, 0.90f),
+            // Dark vignette overlay with crimson noir tint
+            GameObject overlay = CreateOverlay(parent, "Panel_GameOver", new Color(0.06f, 0.015f, 0.025f, 0.92f));
+
+            // Cinematic Widescreen Letterbox Bars
+            CreateLetterboxBar(overlay.transform, "Letterbox_Top", true, 110f);
+            CreateLetterboxBar(overlay.transform, "Letterbox_Bottom", false, 110f);
+
+            Vector2 cardSize = new Vector2(840f, 540f);
+            GameObject card = CreateCard(overlay.transform, "GameOverCard_Doodle", cardSize,
+                new Color(0.10f, 0.035f, 0.055f, 0.96f), new Color(0.92f, 0.28f, 0.35f, 0.85f),
                 _sprDoodleCard, _sprDoodleBorder);
+            _gameOverCardRect = card.GetComponent<RectTransform>();
 
-            CreatePillBadge(card.transform, "MISSION ABORTED // CRITICAL FAILURE", font, 12,
-                new Vector2(0f, 190f), new Vector2(340f, 28f),
-                new Color(0.28f, 0.06f, 0.08f, 0.9f), new Color(0.95f, 0.24f, 0.28f, 0.6f),
-                new Color(1f, 0.5f, 0.55f, 1f), out _);
+            // Top Status Pill (Left: Live Link)
+            CreatePillBadge(card.transform, "● EMERGENCY BEACON // CONNECTION LOST", font, 12,
+                new Vector2(-235f, 228f), new Vector2(300f, 32f),
+                new Color(0.22f, 0.06f, 0.08f, 0.92f), new Color(0.85f, 0.25f, 0.32f, 0.50f),
+                new Color(1f, 0.55f, 0.60f, 1f), out _);
 
-            CreateLabel(card.transform, "MISSION FAILED", font, 52, FontStyle.Bold,
-                new Color(1.0f, 0.30f, 0.32f, 1f), new Vector2(0f, 128f), new Vector2(640f, 64f));
+            // Top Status Pill (Right: Protocol ID)
+            CreatePillBadge(card.transform, "MISSION ABORTED // S-RANK DENIED", font, 12,
+                new Vector2(235f, 228f), new Vector2(280f, 32f),
+                new Color(0.22f, 0.06f, 0.08f, 0.92f), new Color(0.85f, 0.25f, 0.32f, 0.50f),
+                new Color(0.92f, 0.45f, 0.50f, 1f), out _);
 
-            gameOverReasonText = CreateLabel(card.transform, "You were caught in the district.", font, 20, FontStyle.Normal,
-                new Color(0.95f, 0.85f, 0.85f, 1f), new Vector2(0f, 28f), new Vector2(620f, 120f));
+            // Center Hand-Drawn Doodle Bat Emblem
+            if (_sprDoodleBatEmblem != null)
+            {
+                CreateImage(card.transform, "BatEmblem_Doodle", _sprDoodleBatEmblem,
+                    new Color(0.95f, 0.35f, 0.42f, 0.85f), new Vector2(0f, 185f), new Vector2(100f, 50f));
+            }
 
-            CreateActionPillButton(card.transform, "Btn_RetryGameOver", "↺  RE-DEPLOY", font,
-                new Vector2(-135f, -135f), new Vector2(240f, 56f),
-                new Color(0.82f, 0.22f, 0.26f, 1f), new Color(0.95f, 0.35f, 0.40f, 1f), Color.white, OnRetryClicked);
+            // Stamped Hand-Drawn Doodle Seal (Angled -8.0° in top-right docket corner)
+            if (_sprDoodleStamp != null)
+            {
+                var stampObj = CreateImage(card.transform, "Stamp_Doodle", _sprDoodleStamp,
+                    new Color(0.85f, 0.25f, 0.32f, 0.82f), new Vector2(305f, 145f), new Vector2(175f, 78f));
+                stampObj.transform.localRotation = Quaternion.Euler(0f, 0f, -8f);
+            }
+
+            // Main Title
+            var titleText = CreateLabel(card.transform, "MISSION FAILED", font, 48, FontStyle.Bold,
+                new Color(1.0f, 0.32f, 0.38f, 1f), new Vector2(0f, 130f), new Vector2(680f, 54f));
+            var titleShadow = titleText.gameObject.AddComponent<Shadow>();
+            titleShadow.effectColor = new Color(0.12f, 0.02f, 0.04f, 0.95f);
+            titleShadow.effectDistance = new Vector2(2.5f, -2.5f);
+
+            // Hand-Drawn Double Squiggle Underline under title
+            if (_sprDoodleSquiggle != null)
+            {
+                CreateImage(card.transform, "Squiggle_Underline", _sprDoodleSquiggle,
+                    new Color(0.85f, 0.28f, 0.35f, 0.80f), new Vector2(0f, 102f), new Vector2(460f, 22f));
+            }
+
+            // Subtitle
+            CreateLabel(card.transform, "~ BATMAN COMPROMISED • GOTHAM STANDS DEFENSELESS ~", font, 14, FontStyle.Bold,
+                new Color(0.95f, 0.55f, 0.60f, 1f), new Vector2(0f, 80f), new Vector2(640f, 24f));
+
+            // Horizontal decorative divider
+            CreateBar(card.transform, new Vector2(0f, 64f), new Vector2(740f, 1.5f), new Color(0.80f, 0.25f, 0.32f, 0.40f));
+
+            // Reason docket box
+            GameObject reasonBox = new GameObject("ReasonBox");
+            reasonBox.transform.SetParent(card.transform, false);
+            var rRect = reasonBox.AddComponent<RectTransform>();
+            rRect.anchoredPosition = new Vector2(0f, -5f);
+            rRect.sizeDelta = new Vector2(740f, 95f);
+
+            var rImg = reasonBox.AddComponent<Image>();
+            rImg.color = new Color(0.16f, 0.05f, 0.08f, 0.85f);
+            if (_sprDoodleCard != null)
+            {
+                rImg.sprite = _sprDoodleCard;
+                rImg.type = Image.Type.Sliced;
+            }
+
+            gameOverReasonText = CreateLabel(reasonBox.transform, "You were caught in the district.", font, 16, FontStyle.Normal,
+                new Color(0.98f, 0.88f, 0.90f, 1f), Vector2.zero, new Vector2(700f, 85f));
+            gameOverReasonText.lineSpacing = 1.3f;
+
+            // Horizontal decorative divider
+            CreateBar(card.transform, new Vector2(0f, -74f), new Vector2(740f, 1.5f), new Color(0.80f, 0.25f, 0.32f, 0.35f));
+
+            // Action Buttons
+            CreateActionPillButton(card.transform, "Btn_RetryGameOver", "↺  RE-DEPLOY BATMAN", font,
+                new Vector2(-140f, -140f), new Vector2(260f, 58f),
+                new Color(0.78f, 0.20f, 0.25f, 1f), new Color(0.92f, 0.28f, 0.34f, 1f), ColBlushCream, OnRetryClicked);
 
             CreateActionPillButton(card.transform, "Btn_QuitGameOver", "✕  STAND DOWN", font,
-                new Vector2(135f, -135f), new Vector2(200f, 56f),
-                new Color(0.20f, 0.12f, 0.14f, 1f), new Color(0.32f, 0.18f, 0.22f, 1f), Color.white, OnQuitClicked);
+                new Vector2(140f, -140f), new Vector2(220f, 58f),
+                ColBtnQuit, ColBtnQuitHover, ColBlushCream, OnQuitClicked);
+
+            // Replay Hotkey Hint
+            CreateLabel(card.transform, "Press [ENTER] or [SPACE] to immediately re-deploy into Gotham", font, 14, FontStyle.Italic,
+                new Color(0.80f, 0.50f, 0.55f, 0.85f), new Vector2(0f, -200f), new Vector2(680f, 24f));
 
             return overlay;
+        }
+
+        private RectTransform CreateLetterboxBar(Transform parent, string name, bool isTop, float height)
+        {
+            GameObject bar = new GameObject(name);
+            bar.transform.SetParent(parent, false);
+            var rect = bar.AddComponent<RectTransform>();
+            rect.anchorMin = isTop ? new Vector2(0f, 1f) : new Vector2(0f, 0f);
+            rect.anchorMax = isTop ? new Vector2(1f, 1f) : new Vector2(1f, 0f);
+            rect.pivot = isTop ? new Vector2(0.5f, 1f) : new Vector2(0.5f, 0f);
+            rect.sizeDelta = new Vector2(0f, height);
+            rect.anchoredPosition = Vector2.zero;
+
+            var img = bar.AddComponent<Image>();
+            img.color = new Color(0.015f, 0.005f, 0.012f, 0.98f);
+            return rect;
         }
 
         private GameObject BuildPausePanel(Transform parent, Font font)

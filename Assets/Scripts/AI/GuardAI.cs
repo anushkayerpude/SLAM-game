@@ -28,13 +28,13 @@ namespace NightWarden.AI
         [Header("State & Patrol")]
         [SerializeField] private GuardState currentState = GuardState.Patrol;
         [SerializeField] private Transform[] waypoints;
-        [SerializeField] private float patrolSpeed = 2.2f;
+        [SerializeField] private float patrolSpeed = 2.0f;
         [SerializeField] private float waitTimeAtWaypoint = 3.0f;
 
         [Header("Investigation & Chase")]
-        [SerializeField] private float investigateSpeed = 3.2f;
-        [SerializeField] private float chaseSpeed = 3.8f; // Threatening spectral stalk pace (walk 3.6m/s, sprint 6.4m/s)
-        [SerializeField] private float searchDuration = 5.0f;
+        [SerializeField] private float investigateSpeed = 2.4f;
+        [SerializeField] private float chaseSpeed = 2.9f; // Mildly difficult pursuit pace (walk 3.6m/s, sprint 6.4m/s)
+        [SerializeField] private float searchDuration = 4.0f;
         [SerializeField] private float hearingThreshold = 0.20f;
         [SerializeField] private float instantKillRange = 1.6f; // Lethal contact radius (fair proximity threshold)
 
@@ -290,23 +290,44 @@ namespace NightWarden.AI
             }
             else
             {
-                // Vision detection only when standing in direct sight for a sustained period outside defusal
-                bool seesPlayer = CanSeePlayer();
-                if (seesPlayer)
+                // Active Bomb Vicinity Stalking:
+                // When Batman approaches an active bomb, ghosts guarding it detect Batman and stalk towards him.
+                // Mildly difficult: ghost moves at 2.9m/s, and gives up if Batman retreats past 16.5m.
+                if (assignedBomb != null && !assignedBomb.IsDefused && _playerTransform != null)
                 {
-                    bool isCrouched = ThirdPersonPlayerController.Instance != null && ThirdPersonPlayerController.Instance.IsCrouching;
-                    if (!isCrouched)
+                    float distPlayerToBomb = Vector3.Distance(_playerTransform.position, assignedBomb.transform.position);
+                    float distGhostToPlayer = Vector3.Distance(transform.position, _playerTransform.position);
+
+                    if (distPlayerToBomb <= 13.5f && distGhostToPlayer <= 16.0f)
                     {
-                        _detectionProgress = Mathf.Clamp01(_detectionProgress + (Time.deltaTime / detectionTimeToChase));
-                        if (_detectionProgress >= 1.0f && currentState != GuardState.Chase)
+                        if (currentState != GuardState.Chase)
                         {
-                            TransitionTo(GuardState.Investigate); // Floats to investigate the location, not aggressive pursuit
+                            TransitionTo(GuardState.Chase);
                         }
                     }
+                    else if (currentState == GuardState.Chase && (distPlayerToBomb > 16.5f || distGhostToPlayer > 18.0f))
+                    {
+                        TransitionTo(GuardState.Patrol);
+                    }
                 }
-                else
+
+                // Vision detection if not chasing from bomb vicinity
+                if (currentState != GuardState.Chase)
                 {
-                    if (currentState != GuardState.Chase)
+                    bool seesPlayer = CanSeePlayer();
+                    if (seesPlayer)
+                    {
+                        bool isCrouched = ThirdPersonPlayerController.Instance != null && ThirdPersonPlayerController.Instance.IsCrouching;
+                        if (!isCrouched)
+                        {
+                            _detectionProgress = Mathf.Clamp01(_detectionProgress + (Time.deltaTime / detectionTimeToChase));
+                            if (_detectionProgress >= 1.0f)
+                            {
+                                TransitionTo(GuardState.Chase);
+                            }
+                        }
+                    }
+                    else
                     {
                         _detectionProgress = Mathf.Max(0f, _detectionProgress - Time.deltaTime * 0.5f);
                     }
@@ -363,6 +384,7 @@ namespace NightWarden.AI
             if (_isEliminated || _isStunned) return;
             if (_playerTransform == null || GameManager.Instance == null) return;
             if (GameManager.Instance.CurrentState != GameState.Playing) return;
+            if (IsPlayerDefusing()) return; // 100% immune while defusing bomb!
 
             // Invulnerability grace period on respawn
             if (ThirdPersonPlayerController.Instance != null && ThirdPersonPlayerController.Instance.HasRespawnGracePeriod)
@@ -381,6 +403,7 @@ namespace NightWarden.AI
         {
             if (_isEliminated || _isStunned) return;
             if (GameManager.Instance == null || GameManager.Instance.CurrentState != GameState.Playing) return;
+            if (IsPlayerDefusing()) return; // 100% immune while defusing bomb!
 
             if (ThirdPersonPlayerController.Instance != null && ThirdPersonPlayerController.Instance.HasRespawnGracePeriod)
             {
@@ -427,6 +450,7 @@ namespace NightWarden.AI
 
         private void OnTriggerEnter(Collider other)
         {
+            if (IsPlayerDefusing()) return;
             if (other.CompareTag("Player"))
             {
                 TriggerGhostCatch();
@@ -435,6 +459,7 @@ namespace NightWarden.AI
 
         private void OnCollisionEnter(Collision collision)
         {
+            if (IsPlayerDefusing()) return;
             if (collision.gameObject.CompareTag("Player"))
             {
                 TriggerGhostCatch();
@@ -682,17 +707,17 @@ namespace NightWarden.AI
                 transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(lookDir), Time.deltaTime * 8f);
             }
 
-            // If player broke line of sight for > 4.0s and escaped far away (> 24m)
+            // If player broke line of sight for > 2.5s and escaped far away (> 13m) or exceeds 18m
             float distToPlayer = Vector3.Distance(transform.position, _playerTransform.position);
-            if (!seesPlayer && _chaseLostSightTimer > 4.0f && distToPlayer > 24f)
+            if (!seesPlayer && _chaseLostSightTimer > 2.5f && distToPlayer > 13f)
             {
                 _investigationTarget = _lastKnownPlayerPos;
-                TransitionTo(GuardState.Search);
+                TransitionTo(GuardState.Patrol);
             }
-            else if (distToPlayer > 65f)
+            else if (distToPlayer > 18f)
             {
                 _investigationTarget = _lastKnownPlayerPos;
-                TransitionTo(GuardState.Search);
+                TransitionTo(GuardState.Patrol);
             }
         }
 

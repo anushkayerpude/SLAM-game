@@ -52,10 +52,6 @@ namespace NightWarden.Player
         private void Awake()
         {
             Instance = this;
-            if (transform.position.y > -2f)
-            {
-                defaultSpawnPosition = transform.position;
-            }
             _controller = GetComponent<CharacterController>();
             if (cameraTransform == null && Camera.main != null)
             {
@@ -64,6 +60,27 @@ namespace NightWarden.Player
 
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
+        }
+
+        private void Start()
+        {
+            // Requirement 1: Always begin the game with the original mission starting point at (0, 1, -38)
+            TeleportTo(defaultSpawnPosition);
+        }
+
+        public void TeleportTo(Vector3 targetPos)
+        {
+            if (_controller != null)
+            {
+                _controller.enabled = false;
+                transform.position = targetPos;
+                _velocity = Vector3.zero;
+                _controller.enabled = true;
+            }
+            else
+            {
+                transform.position = targetPos;
+            }
         }
 
         private void Update()
@@ -106,17 +123,7 @@ namespace NightWarden.Player
         public void Respawn(Vector3? spawnPosition = null)
         {
             Vector3 target = spawnPosition ?? defaultSpawnPosition;
-            if (_controller != null)
-            {
-                _controller.enabled = false;
-                transform.position = target;
-                _velocity = Vector3.zero;
-                _controller.enabled = true;
-            }
-            else
-            {
-                transform.position = target;
-            }
+            TeleportTo(target);
 
             _respawnGraceTimer = 4.0f; // 4 seconds of ghost camouflage grace
             OnPlayerRespawned?.Invoke();

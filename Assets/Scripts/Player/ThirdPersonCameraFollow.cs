@@ -89,6 +89,17 @@ namespace NightWarden.Player
                     transform.rotation = vRot;
                     transform.position = vPos;
                 }
+                else if (GameManager.Instance.CurrentState == GameState.GameOver)
+                {
+                    // Slow cinematic crime scene orbit on mission failure
+                    _yaw += Time.deltaTime * 7f;
+                    _pitch = Mathf.Lerp(_pitch, 10f, Time.deltaTime * 2f);
+                    Quaternion gRot = Quaternion.Euler(_pitch, _yaw, 0f);
+                    Vector3 gFocus = target.position + targetOffset;
+                    Vector3 gPos = gFocus - (gRot * Vector3.forward * Mathf.Max(defaultDistance, 4.0f));
+                    transform.rotation = gRot;
+                    transform.position = gPos;
+                }
                 return;
             }
 

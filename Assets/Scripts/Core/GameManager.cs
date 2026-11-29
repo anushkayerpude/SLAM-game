@@ -152,7 +152,7 @@ namespace NightWarden.Core
             OnGameStateChanged?.Invoke(currentState);
         }
 
-        private Vector3 _latestCheckpoint = new Vector3(0f, 1.0f, -28f);
+        private Vector3 _latestCheckpoint = new Vector3(0f, 1.0f, -38f);
         public Vector3 LatestCheckpoint => _latestCheckpoint;
 
         public void OnBombDefused(BombObjective bomb)

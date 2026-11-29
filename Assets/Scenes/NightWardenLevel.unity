@@ -3411,7 +3411,6 @@ MonoBehaviour:
   instantKillRange: 1.6
   assignedBomb: {fileID: 1469304144}
   bombHauntRadius: 9.5
-  bombDetectRange: 7.5
   visionRange: 12
   visionFov: 75
   visionObstacleLayers:
@@ -8157,7 +8156,6 @@ MonoBehaviour:
   instantKillRange: 1.6
   assignedBomb: {fileID: 935810385}
   bombHauntRadius: 9.5
-  bombDetectRange: 7.5
   visionRange: 12
   visionFov: 75
   visionObstacleLayers:
@@ -11984,7 +11982,6 @@ MonoBehaviour:
   instantKillRange: 1.6
   assignedBomb: {fileID: 1148227620}
   bombHauntRadius: 9.5
-  bombDetectRange: 7.5
   visionRange: 12
   visionFov: 75
   visionObstacleLayers:
@@ -17331,7 +17328,6 @@ MonoBehaviour:
   instantKillRange: 1.6
   assignedBomb: {fileID: 1591677935}
   bombHauntRadius: 9.5
-  bombDetectRange: 7.5
   visionRange: 12
   visionFov: 75
   visionObstacleLayers:
@@ -22443,7 +22439,6 @@ MonoBehaviour:
   instantKillRange: 1.6
   assignedBomb: {fileID: 781097448}
   bombHauntRadius: 9.5
-  bombDetectRange: 7.5
   visionRange: 12
   visionFov: 75
   visionObstacleLayers:

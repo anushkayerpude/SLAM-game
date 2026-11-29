@@ -45,6 +45,12 @@ namespace NightWarden.UI
         private bool _isLaunching = false;
         private Coroutine _typewriterCoroutine;
 
+        // Title Screen Handles
+        private GameObject _titleScreenObj;
+        private CanvasGroup _titleScreenCanvasGroup;
+        private RectTransform _titleBatEmblemRect;
+        private bool _isShowingTitleScreen = true;
+
         // UI Handles
         private GameObject _canvasObj;
         private Canvas _canvas;
@@ -273,6 +279,9 @@ namespace NightWarden.UI
             _topLetterbox = CreateLetterboxBar(_canvasObj.transform, "Letterbox_Top", true, 110f);
             _bottomLetterbox = CreateLetterboxBar(_canvasObj.transform, "Letterbox_Bottom", false, 110f);
 
+            // --- 2.5 FULLSCREEN CINEMATIC TITLE SCREEN ---
+            _titleScreenObj = BuildTitleScreenUI(_canvasObj.transform, font);
+
             // --- 3. MAIN TACTICAL STORY CARD ---
             Vector2 cardSize = new Vector2(940f, 580f);
             GameObject card = new GameObject("StorylineCard");
@@ -280,6 +289,7 @@ namespace NightWarden.UI
             _cardRect = card.AddComponent<RectTransform>();
             _cardRect.sizeDelta = cardSize;
             _cardRect.anchoredPosition = new Vector2(0f, 0f);
+            card.SetActive(false);
 
             var cardImg = card.AddComponent<Image>();
             cardImg.color = ColDeepPlum;
@@ -413,6 +423,207 @@ namespace NightWarden.UI
             _btnPrimary = _btnPrimaryImg.GetComponent<Button>();
         }
 
+        private GameObject BuildTitleScreenUI(Transform parent, Font font)
+        {
+            GameObject titleObj = new GameObject("TitleScreen_Cinematic");
+            titleObj.transform.SetParent(parent, false);
+            var tRect = titleObj.AddComponent<RectTransform>();
+            tRect.anchorMin = Vector2.zero;
+            tRect.anchorMax = Vector2.one;
+            tRect.offsetMin = Vector2.zero;
+            tRect.offsetMax = Vector2.zero;
+
+            _titleScreenCanvasGroup = titleObj.AddComponent<CanvasGroup>();
+
+            // Centered Content Box
+            GameObject centerBox = new GameObject("TitleCenterBox");
+            centerBox.transform.SetParent(titleObj.transform, false);
+            var cRect = centerBox.AddComponent<RectTransform>();
+            cRect.anchoredPosition = new Vector2(0f, 15f);
+            cRect.sizeDelta = new Vector2(1000f, 620f);
+
+            // Top Satellite Status Pill
+            CreatePillBadge(centerBox.transform, "● CLASSIFIED UPLINK // WAYNE ENTERPRISES SATELLITE", font, 12,
+                new Vector2(0f, 240f), new Vector2(440f, 32f),
+                new Color(0.14f, 0.06f, 0.12f, 0.94f), ColMutedRose, out _);
+
+            // Large Floating Bat Emblem Doodle
+            if (_sprDoodleBatEmblem != null)
+            {
+                GameObject batObj = new GameObject("TitleBatEmblem");
+                batObj.transform.SetParent(centerBox.transform, false);
+                _titleBatEmblemRect = batObj.AddComponent<RectTransform>();
+                _titleBatEmblemRect.anchoredPosition = new Vector2(0f, 160f);
+                _titleBatEmblemRect.sizeDelta = new Vector2(160f, 80f);
+
+                var batImg = batObj.AddComponent<Image>();
+                batImg.sprite = _sprDoodleBatEmblem;
+                batImg.color = ColNudeGlow;
+                batImg.raycastTarget = false;
+            }
+
+            // Angled Tactical Stamp Doodle in Upper-Right
+            if (_sprDoodleStamp != null)
+            {
+                GameObject stampObj = new GameObject("TitleStamp");
+                stampObj.transform.SetParent(centerBox.transform, false);
+                var stampRect = stampObj.AddComponent<RectTransform>();
+                stampRect.anchoredPosition = new Vector2(360f, 190f);
+                stampRect.sizeDelta = new Vector2(190f, 82f);
+                stampRect.localEulerAngles = new Vector3(0f, 0f, -8f);
+
+                var stampImg = stampObj.AddComponent<Image>();
+                stampImg.sprite = _sprDoodleStamp;
+                stampImg.color = new Color(0.72f, 0.42f, 0.54f, 0.85f);
+                stampImg.raycastTarget = false;
+            }
+
+            // Grand Main Game Title
+            var mainTitle = CreateLabel(centerBox.transform, "BATMAN: GOTHAM CITY", font, 54, FontStyle.Bold,
+                ColBlushCream, new Vector2(0f, 75f), new Vector2(960f, 65f));
+            var titleShadow = mainTitle.gameObject.AddComponent<Shadow>();
+            titleShadow.effectColor = new Color(0.12f, 0.03f, 0.08f, 0.95f);
+            titleShadow.effectDistance = new Vector2(2.5f, -2.5f);
+
+            // Hand-Drawn Double Squiggle Underline under title
+            if (_sprDoodleSquiggle != null)
+            {
+                CreateImage(centerBox.transform, "TitleSquiggle", _sprDoodleSquiggle,
+                    new Color(0.85f, 0.48f, 0.64f, 0.90f),
+                    new Vector2(0f, 40f), new Vector2(540f, 22f));
+            }
+
+            // Glowing Cinematic Subtitle
+            CreateLabel(centerBox.transform, "— S A V E   T H E   W O R L D —", font, 22, FontStyle.Bold,
+                ColNudeGlow, new Vector2(0f, 10f), new Vector2(800f, 32f));
+
+            // Narrative Hook Docket Card
+            GameObject hookCard = new GameObject("HookDocketCard");
+            hookCard.transform.SetParent(centerBox.transform, false);
+            var hRect = hookCard.AddComponent<RectTransform>();
+            hRect.anchoredPosition = new Vector2(0f, -75f);
+            hRect.sizeDelta = new Vector2(820f, 100f);
+
+            var hImg = hookCard.AddComponent<Image>();
+            hImg.color = new Color(0.11f, 0.05f, 0.10f, 0.88f);
+            if (_sprDoodleCard != null)
+            {
+                hImg.sprite = _sprDoodleCard;
+                hImg.type = Image.Type.Sliced;
+            }
+
+            if (_sprDoodleBorder != null)
+            {
+                GameObject hBorder = new GameObject("HookBorder");
+                hBorder.transform.SetParent(hookCard.transform, false);
+                var hbRect = hBorder.AddComponent<RectTransform>();
+                hbRect.anchorMin = Vector2.zero;
+                hbRect.anchorMax = Vector2.one;
+                hbRect.offsetMin = Vector2.zero;
+                hbRect.offsetMax = Vector2.zero;
+                var hbImg = hBorder.AddComponent<Image>();
+                hbImg.sprite = _sprDoodleBorder;
+                hbImg.type = Image.Type.Sliced;
+                hbImg.color = new Color(0.72f, 0.45f, 0.54f, 0.55f);
+                hbImg.raycastTarget = false;
+            }
+
+            var hookText = CreateLabel(hookCard.transform,
+                "Five synchronized dirty bombs armed across Gotham's industrial docks.\n" +
+                "Total electrical blackout. Spectral phantoms roaming the ruins.\n" +
+                "You are humanity's last hope. Infiltrate the darkness and save the world.",
+                font, 15, FontStyle.Normal, ColBlushCream, Vector2.zero, new Vector2(780f, 85f));
+            hookText.lineSpacing = 1.35f;
+
+            // Action Buttons
+            CreateActionPillButton(centerBox.transform, "Btn_CommenceBriefing", "COMMENCE BRIEFING ➔", font,
+                new Vector2(-155f, -170f), new Vector2(280f, 54f),
+                ColBtnPrimary, ColBtnPrimaryHover, ColBlushCream, OnCommenceBriefingClicked, out _, out _);
+
+            CreateActionPillButton(centerBox.transform, "Btn_QuickInfiltrate", "QUICK INFILTRATE ⏭", font,
+                new Vector2(155f, -170f), new Vector2(240f, 54f),
+                new Color(0.22f, 0.09f, 0.18f, 0.92f), new Color(0.35f, 0.15f, 0.28f, 1.0f), ColMutedRose, OnSkipClicked, out _, out _);
+
+            // Prompt hint
+            CreateLabel(centerBox.transform, "Press [SPACE] / [ENTER] for Mission Briefing  •  [ESC] to Infiltrate Directly", font, 13, FontStyle.Italic,
+                new Color(0.72f, 0.48f, 0.58f, 0.80f), new Vector2(0f, -225f), new Vector2(700f, 26f));
+
+            return titleObj;
+        }
+
+        public void OnCommenceBriefingClicked()
+        {
+            if (_isLaunching) return;
+
+            if (_audioSource != null && _pingClip != null)
+            {
+                _audioSource.pitch = 1.0f;
+                _audioSource.PlayOneShot(_pingClip, 0.50f);
+            }
+
+            StartCoroutine(TransitionTitleToBriefingRoutine());
+        }
+
+        private IEnumerator TransitionTitleToBriefingRoutine()
+        {
+            float elapsed = 0f;
+            float duration = 0.28f;
+
+            while (elapsed < duration)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+                if (_titleScreenCanvasGroup != null)
+                {
+                    _titleScreenCanvasGroup.alpha = 1f - t;
+                }
+                yield return null;
+            }
+
+            if (_titleScreenObj != null) _titleScreenObj.SetActive(false);
+
+            _isShowingTitleScreen = false;
+            if (_cardRect != null)
+            {
+                _cardRect.gameObject.SetActive(true);
+                StartCoroutine(AnimateCardEntranceRoutine(_cardRect));
+            }
+
+            _currentActIndex = 0;
+            DisplayAct(_currentActIndex, true);
+        }
+
+        private IEnumerator AnimateCardEntranceRoutine(RectTransform targetRect)
+        {
+            float elapsed = 0f;
+            float duration = 0.35f;
+            targetRect.localScale = new Vector3(0.85f, 0.85f, 1f);
+
+            while (elapsed < duration)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+
+                // Elastic overshoot
+                float s;
+                if (t < 0.65f)
+                {
+                    float p = t / 0.65f;
+                    s = Mathf.Lerp(0.85f, 1.04f, Mathf.Sin(p * Mathf.PI * 0.5f));
+                }
+                else
+                {
+                    float p = (t - 0.65f) / 0.35f;
+                    s = Mathf.Lerp(1.04f, 1.00f, p);
+                }
+
+                targetRect.localScale = new Vector3(s, s, 1f);
+                yield return null;
+            }
+
+            targetRect.localScale = Vector3.one;
+        }
+
         private RectTransform CreateLetterboxBar(Transform parent, string name, bool isTop, float height)
         {
             GameObject bar = new GameObject(name);
@@ -434,7 +645,14 @@ namespace NightWarden.UI
             if (_canvasObj == null || !_canvasObj.activeSelf) return;
 
             // Animate Bat Emblem subtle floating pulse
-            if (_batEmblemRect != null)
+            if (_isShowingTitleScreen && _titleBatEmblemRect != null)
+            {
+                float bob = Mathf.Sin(Time.unscaledTime * 3.2f) * 6f;
+                float scale = 1f + Mathf.Sin(Time.unscaledTime * 2.5f) * 0.05f;
+                _titleBatEmblemRect.anchoredPosition = new Vector2(0f, 160f + bob);
+                _titleBatEmblemRect.localScale = new Vector3(scale, scale, 1f);
+            }
+            else if (!_isShowingTitleScreen && _batEmblemRect != null)
             {
                 float bob = Mathf.Sin(Time.unscaledTime * 3.5f) * 4f;
                 float scale = 1f + Mathf.Sin(Time.unscaledTime * 2.8f) * 0.04f;
@@ -456,7 +674,14 @@ namespace NightWarden.UI
 #endif
             if (confirmPressed)
             {
-                OnPrimaryClicked();
+                if (_isShowingTitleScreen)
+                {
+                    OnCommenceBriefingClicked();
+                }
+                else
+                {
+                    OnPrimaryClicked();
+                }
             }
             else if (cancelPressed)
             {
@@ -471,12 +696,19 @@ namespace NightWarden.UI
             _canvasObj.SetActive(true);
             _canvasGroup.alpha = 1f;
             _isLaunching = false;
-            _cardRect.localScale = Vector3.one;
             _topLetterbox.anchoredPosition = Vector2.zero;
             _bottomLetterbox.anchoredPosition = Vector2.zero;
 
-            _currentActIndex = 0;
-            DisplayAct(_currentActIndex, true);
+            _isShowingTitleScreen = true;
+            if (_titleScreenObj != null)
+            {
+                _titleScreenObj.SetActive(true);
+                if (_titleScreenCanvasGroup != null) _titleScreenCanvasGroup.alpha = 1f;
+            }
+            if (_cardRect != null)
+            {
+                _cardRect.gameObject.SetActive(false);
+            }
         }
 
         public void HideIntroImmediate()
@@ -627,8 +859,9 @@ namespace NightWarden.UI
                 _topLetterbox.anchoredPosition = Vector2.Lerp(topStart, topEnd, ease);
                 _bottomLetterbox.anchoredPosition = Vector2.Lerp(bottomStart, bottomEnd, ease);
 
-                // Scale up & fade out the card
-                _cardRect.localScale = Vector3.Lerp(Vector3.one, new Vector3(1.08f, 1.08f, 1f), ease);
+                // Scale up & fade out the active panel
+                if (_cardRect != null && _cardRect.gameObject.activeSelf)
+                    _cardRect.localScale = Vector3.Lerp(Vector3.one, new Vector3(1.08f, 1.08f, 1f), ease);
                 _canvasGroup.alpha = 1f - ease;
 
                 yield return null;
