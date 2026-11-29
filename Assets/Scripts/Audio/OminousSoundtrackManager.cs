@@ -19,14 +19,14 @@ namespace NightWarden.Audio
 
         [Header("Audio Configuration")]
         [SerializeField] private AudioClip ambientMusicClip;
-        [SerializeField] private float baseVolume = 0.162f; // Lowered by an additional 10% for subtle atmospheric immersion
-        [SerializeField] private float detectionVolume = 0.210f;
-        [SerializeField] private float chaseVolume = 0.259f;
+        [SerializeField] private float baseVolume = 0.115f; // Lowered further for subtle, non-intrusive atmospheric immersion
+        [SerializeField] private float detectionVolume = 0.150f;
+        [SerializeField] private float chaseVolume = 0.185f;
         [SerializeField] private float volumeTransitionSpeed = 1.4f;
 
         private AudioSource _audioSource;
         private List<GuardAI> _activeGuards = new List<GuardAI>();
-        private float _targetVolume = 0.162f;
+        private float _targetVolume = 0.115f;
 
         public AudioSource Source => _audioSource;
 
@@ -40,10 +40,10 @@ namespace NightWarden.Audio
             Instance = this;
             Application.runInBackground = true;
 
-            // Enforce subtle, non-intrusive volume levels lowered by an additional 10%
-            baseVolume = Mathf.Min(baseVolume, 0.162f);
-            detectionVolume = Mathf.Min(detectionVolume, 0.210f);
-            chaseVolume = Mathf.Min(chaseVolume, 0.259f);
+            // Enforce subtle, non-intrusive volume levels lowered for atmospheric noir depth
+            baseVolume = Mathf.Min(baseVolume, 0.115f);
+            detectionVolume = Mathf.Min(detectionVolume, 0.150f);
+            chaseVolume = Mathf.Min(chaseVolume, 0.185f);
             _targetVolume = baseVolume;
 
             _audioSource = GetComponent<AudioSource>();
@@ -116,17 +116,17 @@ namespace NightWarden.Audio
                 }
                 if (GameManager.Instance.CurrentState == GameState.GameOver)
                 {
-                    _targetVolume = 0.108f;
+                    _targetVolume = 0.080f;
                     return;
                 }
                 if (GameManager.Instance.CurrentState == GameState.Victory)
                 {
-                    _targetVolume = 0.18f;
+                    _targetVolume = 0.135f;
                     return;
                 }
                 if (GameManager.Instance.CurrentState == GameState.Paused)
                 {
-                    _targetVolume = baseVolume * 0.40f;
+                    _targetVolume = baseVolume * 0.35f;
                     return;
                 }
             }

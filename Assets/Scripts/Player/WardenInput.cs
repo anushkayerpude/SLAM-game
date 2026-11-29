@@ -117,9 +117,9 @@ namespace NightWarden.Player
         {
 #if ENABLE_INPUT_SYSTEM
             if (Keyboard.current != null)
-                return Keyboard.current.escapeKey.wasPressedThisFrame;
+                return Keyboard.current.escapeKey.wasPressedThisFrame || Keyboard.current.pKey.wasPressedThisFrame;
 #endif
-            try { return Input.GetKeyDown(KeyCode.Escape); } catch { return false; }
+            try { return Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.P); } catch { return false; }
         }
 
         public static bool GetRespawnDown()

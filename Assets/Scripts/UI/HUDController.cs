@@ -79,6 +79,10 @@ namespace NightWarden.UI
         private Coroutine _victoryAnimCoroutine;
         private Coroutine _gameOverAnimCoroutine;
 
+        // Top-Right Pause Button Handles
+        private GameObject _topRightPauseBtnObj;
+        private Text _topRightPauseText;
+
         private void Awake()
         {
             EnsureUISpritesLoaded();
@@ -241,6 +245,7 @@ namespace NightWarden.UI
         {
             if (state == GameState.StoryIntro)
             {
+                if (_topRightPauseBtnObj != null) _topRightPauseBtnObj.SetActive(false);
                 if (pausePanel != null) pausePanel.SetActive(false);
                 if (gameOverPanel != null) gameOverPanel.SetActive(false);
                 if (victoryPanel != null) victoryPanel.SetActive(false);
@@ -249,6 +254,15 @@ namespace NightWarden.UI
             }
 
             SetGameplayHUDVisible(state == GameState.Playing);
+
+            if (_topRightPauseBtnObj != null)
+            {
+                _topRightPauseBtnObj.SetActive(state == GameState.Playing || state == GameState.Paused);
+                if (_topRightPauseText != null)
+                {
+                    _topRightPauseText.text = (state == GameState.Paused) ? "▶ RESUME" : "⏸ PAUSE";
+                }
+            }
 
             if (pausePanel != null)
             {
@@ -452,6 +466,8 @@ namespace NightWarden.UI
             {
                 pausePanel = BuildPausePanel(_endgameCanvasObj.transform, uiFont);
             }
+
+            BuildTopRightPauseButton(_endgameCanvasObj.transform, uiFont);
 
             victoryPanel.SetActive(false);
             gameOverPanel.SetActive(false);
@@ -681,37 +697,157 @@ namespace NightWarden.UI
             return rect;
         }
 
+        private void BuildTopRightPauseButton(Transform parent, Font font)
+        {
+            _topRightPauseBtnObj = new GameObject("Btn_TopRightPause");
+            _topRightPauseBtnObj.transform.SetParent(parent, false);
+
+            var rect = _topRightPauseBtnObj.AddComponent<RectTransform>();
+            rect.anchorMin = new Vector2(1f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(1f, 1f);
+            rect.anchoredPosition = new Vector2(-28f, -22f);
+            rect.sizeDelta = new Vector2(125f, 38f);
+
+            var bgImg = _topRightPauseBtnObj.AddComponent<Image>();
+            bgImg.color = new Color(0.12f, 0.05f, 0.10f, 0.94f);
+            if (_sprDoodlePill != null)
+            {
+                bgImg.sprite = _sprDoodlePill;
+                bgImg.type = Image.Type.Sliced;
+            }
+
+            // Light nudish magenta sketchy border
+            if (_sprDoodlePillBorder != null)
+            {
+                GameObject borderObj = new GameObject("Border");
+                borderObj.transform.SetParent(_topRightPauseBtnObj.transform, false);
+                var bRect = borderObj.AddComponent<RectTransform>();
+                bRect.anchorMin = Vector2.zero;
+                bRect.anchorMax = Vector2.one;
+                bRect.offsetMin = Vector2.zero;
+                bRect.offsetMax = Vector2.zero;
+
+                var bImg = borderObj.AddComponent<Image>();
+                bImg.sprite = _sprDoodlePillBorder;
+                bImg.type = Image.Type.Sliced;
+                bImg.color = ColNudeGlow; // Light nudish magenta
+                bImg.raycastTarget = false;
+            }
+
+            var btn = _topRightPauseBtnObj.AddComponent<Button>();
+            var cb = btn.colors;
+            cb.normalColor = Color.white;
+            cb.highlightedColor = new Color(1.2f, 1.1f, 1.2f, 1f);
+            cb.pressedColor = new Color(0.8f, 0.7f, 0.8f, 1f);
+            btn.colors = cb;
+            btn.onClick.AddListener(OnPauseButtonClicked);
+
+            _topRightPauseText = CreateLabel(_topRightPauseBtnObj.transform, "⏸ PAUSE", font, 14, FontStyle.Bold,
+                ColNudeGlow, Vector2.zero, new Vector2(120f, 36f));
+            var shadow = _topRightPauseText.gameObject.AddComponent<Shadow>();
+            shadow.effectDistance = new Vector2(1.5f, -1.5f);
+            shadow.effectColor = new Color(0.08f, 0.02f, 0.05f, 0.95f);
+
+            _topRightPauseBtnObj.SetActive(false);
+        }
+
+        public void OnPauseButtonClicked()
+        {
+            if (GameManager.Instance == null) return;
+            if (GameManager.Instance.CurrentState == GameState.Playing)
+            {
+                GameManager.Instance.SetGameState(GameState.Paused);
+            }
+            else if (GameManager.Instance.CurrentState == GameState.Paused)
+            {
+                OnResumeClicked();
+            }
+        }
+
         private GameObject BuildPausePanel(Transform parent, Font font)
         {
-            GameObject overlay = CreateOverlay(parent, "Panel_Pause", new Color(0.02f, 0.04f, 0.08f, 0.85f));
+            // Dimmed transparent noir vignette overlay
+            GameObject overlay = CreateOverlay(parent, "Panel_Pause", new Color(0.03f, 0.015f, 0.025f, 0.75f));
             _pauseCanvasGroup = overlay.AddComponent<CanvasGroup>();
             _pauseCanvasGroup.alpha = 0f;
 
-            GameObject card = CreateCard(overlay.transform, "PauseCard", new Vector2(520f, 440f),
-                new Color(0.06f, 0.08f, 0.14f, 0.96f), new Color(0.35f, 0.72f, 0.95f, 0.85f),
-                _sprDoodleCard, _sprDoodleBorder);
+            // Top-Right Tactical Pause Card
+            Vector2 cardSize = new Vector2(330f, 320f);
+            GameObject card = new GameObject("PauseCard_TopRight");
+            card.transform.SetParent(overlay.transform, false);
+            var rect = card.AddComponent<RectTransform>();
+            rect.anchorMin = new Vector2(1f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(1f, 1f);
+            rect.anchoredPosition = new Vector2(-28f, -68f);
+            rect.sizeDelta = cardSize;
 
-            CreateLabel(card.transform, "TACTICAL PAUSE", font, 36, FontStyle.Bold,
-                new Color(0.70f, 0.90f, 1f, 1f), new Vector2(0f, 155f), new Vector2(440f, 44f));
+            var img = card.AddComponent<Image>();
+            img.color = ColDeepPlum;
+            if (_sprDoodleCard != null)
+            {
+                img.sprite = _sprDoodleCard;
+                img.type = Image.Type.Sliced;
+            }
 
-            _pauseDifficultyText = CreateLabel(card.transform, "THREAT: EASY", font, 12, FontStyle.Bold,
-                new Color(0.98f, 0.78f, 0.35f, 0.95f), new Vector2(0f, 120f), new Vector2(380f, 24f));
+            // Light nudish magenta sketchy doodle border
+            if (_sprDoodleBorder != null)
+            {
+                GameObject borderObj = new GameObject("Border");
+                borderObj.transform.SetParent(card.transform, false);
+                var bRect = borderObj.AddComponent<RectTransform>();
+                bRect.anchorMin = Vector2.zero;
+                bRect.anchorMax = Vector2.one;
+                bRect.offsetMin = Vector2.zero;
+                bRect.offsetMax = Vector2.zero;
 
-            CreateActionPillButton(card.transform, "Btn_Resume", "RESUME", font,
-                new Vector2(0f, 65f), new Vector2(280f, 48f),
-                new Color(0.18f, 0.55f, 0.78f, 1f), new Color(0.28f, 0.68f, 0.92f, 1f), Color.white, OnResumeClicked);
+                var bImg = borderObj.AddComponent<Image>();
+                bImg.sprite = _sprDoodleBorder;
+                bImg.type = Image.Type.Sliced;
+                bImg.color = ColNudeGlow; // Light nudish magenta
+                bImg.raycastTarget = false;
+            }
 
-            CreateActionPillButton(card.transform, "Btn_StorylineBriefing", "MISSION BRIEFING", font,
-                new Vector2(0f, 5f), new Vector2(280f, 48f),
-                new Color(0.55f, 0.22f, 0.38f, 1f), new Color(0.70f, 0.28f, 0.48f, 1f), Color.white, OnStorylineBriefingClicked);
+            // Bat Emblem Doodle
+            if (_sprDoodleBatEmblem != null)
+            {
+                CreateImage(card.transform, "BatEmblem_Pause", _sprDoodleBatEmblem,
+                    ColNudeGlow, new Vector2(0f, 115f), new Vector2(64f, 32f));
+            }
 
-            CreateActionPillButton(card.transform, "Btn_RestartPause", "RESTART MISSION", font,
-                new Vector2(0f, -55f), new Vector2(280f, 48f),
-                new Color(0.16f, 0.45f, 0.34f, 1f), new Color(0.24f, 0.58f, 0.44f, 1f), Color.white, OnRetryClicked);
+            // Header Title
+            var titleLabel = CreateLabel(card.transform, "TACTICAL PAUSE", font, 20, FontStyle.Bold,
+                ColBlushCream, new Vector2(0f, 85f), new Vector2(300f, 26f));
+            var shadow = titleLabel.gameObject.AddComponent<Shadow>();
+            shadow.effectDistance = new Vector2(1.5f, -1.5f);
+            shadow.effectColor = new Color(0.08f, 0.02f, 0.05f, 0.95f);
 
-            CreateActionPillButton(card.transform, "Btn_QuitPause", "QUIT TO DESKTOP", font,
-                new Vector2(0f, -115f), new Vector2(280f, 48f),
-                new Color(0.22f, 0.16f, 0.20f, 1f), new Color(0.34f, 0.24f, 0.30f, 1f), Color.white, OnQuitClicked);
+            // Subtitle / Threat Profile
+            _pauseDifficultyText = CreateLabel(card.transform, "THREAT: MEDIUM", font, 11, FontStyle.Bold,
+                ColNudeGlow, new Vector2(0f, 62f), new Vector2(280f, 20f));
+
+            // Accent Separator Line
+            CreateBar(card.transform, new Vector2(0f, 48f), new Vector2(280f, 1.5f), new Color(ColNudeGlow.r, ColNudeGlow.g, ColNudeGlow.b, 0.45f));
+
+            // 1. RESUME button
+            CreateActionPillButton(card.transform, "Btn_Resume", "▶  RESUME", font,
+                new Vector2(0f, 14f), new Vector2(280f, 44f),
+                new Color(0.66f, 0.28f, 0.44f, 1f), new Color(0.78f, 0.35f, 0.54f, 1f), ColBlushCream, OnResumeClicked);
+
+            // 2. START OVER button
+            CreateActionPillButton(card.transform, "Btn_RestartPause", "↺  START OVER", font,
+                new Vector2(0f, -40f), new Vector2(280f, 44f),
+                new Color(0.18f, 0.48f, 0.36f, 1f), new Color(0.26f, 0.58f, 0.44f, 1f), ColBlushCream, OnRetryClicked);
+
+            // 3. QUIT button
+            CreateActionPillButton(card.transform, "Btn_QuitPause", "✕  QUIT", font,
+                new Vector2(0f, -94f), new Vector2(280f, 44f),
+                ColBtnQuit, ColBtnQuitHover, ColBlushCream, OnQuitClicked);
+
+            // Footer hint
+            CreateLabel(card.transform, "[ESC] or [P] to Resume", font, 11, FontStyle.Italic,
+                new Color(0.75f, 0.55f, 0.65f, 0.75f), new Vector2(0f, -135f), new Vector2(280f, 20f));
 
             return overlay;
         }

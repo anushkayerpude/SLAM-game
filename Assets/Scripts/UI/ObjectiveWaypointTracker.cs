@@ -284,10 +284,10 @@ namespace NightWarden.UI
                 GUI.Box(smokeRect, text, _smokeStyle);
             }
 
-            // Top-right subtle controls cheat sheet for non-gamers
+            // Top-right subtle controls cheat sheet for non-gamers (positioned below top-right pause button)
             float panelW = 220f;
-            float panelH = 145f;
-            Rect hintRect = new Rect(Screen.width - panelW - 20f, 20f, panelW, panelH);
+            float panelH = 158f;
+            Rect hintRect = new Rect(Screen.width - panelW - 20f, 68f, panelW, panelH);
             string controlsText = "CONTROLS GUIDE\n" +
                                  "• WASD : Move (Auto-Cam)\n" +
                                  "• Shift : Sprint (Escape Ghosts)\n" +
@@ -295,7 +295,8 @@ namespace NightWarden.UI
                                  "• Q : Sonar LiDAR Pulse\n" +
                                  "• E : Defuse (Banishes Ghosts!)\n" +
                                  "• R : Respawn Checkpoint\n" +
-                                 "• F : Silent Takedown";
+                                 "• F : Silent Takedown\n" +
+                                 "• Esc / P : Pause Menu";
             GUI.Box(hintRect, controlsText, _hintStyle);
 
             // Guard Awareness Warning if close guard is detecting player
