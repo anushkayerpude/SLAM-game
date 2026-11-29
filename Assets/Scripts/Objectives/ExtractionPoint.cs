@@ -227,6 +227,24 @@ namespace NightWarden.Objectives
             shape.rotation = new Vector3(-90f, 0f, 0f);
 
             psObj.layer = 2;
+            var psr = psObj.GetComponent<ParticleSystemRenderer>();
+            if (psr != null)
+            {
+                Material mat = Resources.Load<Material>("Materials/Mat_CelebrationURP");
+                if (mat == null)
+                {
+                    Shader s = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Sprites/Default");
+                    mat = new Material(s);
+                    mat.SetFloat("_Surface", 1f);
+                    mat.SetFloat("_Blend", 2f);
+                    mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                    mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.One);
+                    mat.SetInt("_ZWrite", 0);
+                    mat.SetColor("_BaseColor", Color.white);
+                    mat.renderQueue = 3000;
+                }
+                psr.sharedMaterial = mat;
+            }
             _celebrationParticles.Play();
         }
 

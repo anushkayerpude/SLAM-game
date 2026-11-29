@@ -10,6 +10,7 @@ using NightWarden.SLAM;
 using NightWarden.UI;
 using NightWarden.Audio;
 using NightWarden.AI;
+using NightWarden.Environment;
 
 namespace NightWarden.EditorTools
 {
@@ -23,6 +24,8 @@ namespace NightWarden.EditorTools
     {
         private const string TexturesPath = "Assets/Textures";
         private const string MaterialsPath = "Assets/Materials";
+        private const string ResTexturesPath = "Assets/Resources/Textures";
+        private const string ResMaterialsPath = "Assets/Resources/Materials";
         private const string SettingsPath = "Assets/Settings";
 
         [MenuItem("Night Warden/Generate Tactical Vigilante & Cinematic Lighting", false, 1)]
@@ -30,6 +33,7 @@ namespace NightWarden.EditorTools
         {
             EnsureDirectories();
             GenerateNormalMaps();
+            GenerateParticleTextures();
             CreateTacticalMaterials();
             ConfigureShadowDistance(40f);
             CreateGlobalVolumeProfile();
@@ -45,6 +49,8 @@ namespace NightWarden.EditorTools
         {
             if (!Directory.Exists(TexturesPath)) Directory.CreateDirectory(TexturesPath);
             if (!Directory.Exists(MaterialsPath)) Directory.CreateDirectory(MaterialsPath);
+            if (!Directory.Exists(ResTexturesPath)) Directory.CreateDirectory(ResTexturesPath);
+            if (!Directory.Exists(ResMaterialsPath)) Directory.CreateDirectory(ResMaterialsPath);
             if (!Directory.Exists(SettingsPath)) Directory.CreateDirectory(SettingsPath);
         }
 
@@ -250,6 +256,99 @@ namespace NightWarden.EditorTools
                     mat.EnableKeyword("_NORMALMAP");
                 }
             });
+
+            // 7. URP Particle Materials (Nudish-Magenta Rain, Splashes, Ectoplasm, Victory, PointCloud)
+            Shader particleShader = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Sprites/Default");
+            Texture2D rainTex = AssetDatabase.LoadAssetAtPath<Texture2D>(Path.Combine(TexturesPath, "Tex_RainStreak.png"));
+            Texture2D softTex = AssetDatabase.LoadAssetAtPath<Texture2D>(Path.Combine(ResTexturesPath, "Tex_SoftParticle.png"));
+
+            SaveParticleMaterial(Path.Combine(MaterialsPath, "Mat_RainDrop_NudishMagenta.mat"), particleShader, rainTex, additive: false);
+            SaveParticleMaterial(Path.Combine(MaterialsPath, "Mat_RainSplash_NudishMagenta.mat"), particleShader, softTex, additive: false);
+            SaveParticleMaterial(Path.Combine(ResMaterialsPath, "Mat_GhostEctoplasmURP.mat"), particleShader, softTex, additive: false);
+            SaveParticleMaterial(Path.Combine(ResMaterialsPath, "Mat_CelebrationURP.mat"), particleShader, softTex, additive: true);
+            SaveParticleMaterial(Path.Combine(ResMaterialsPath, "Mat_PointCloudURP.mat"), particleShader, softTex, additive: true);
+        }
+
+        private static void GenerateParticleTextures()
+        {
+            string rainPath = Path.Combine(TexturesPath, "Tex_RainStreak.png");
+            if (!File.Exists(rainPath))
+            {
+                Texture2D tex = new Texture2D(32, 128, TextureFormat.RGBA32, true);
+                for (int y = 0; y < 128; y++)
+                {
+                    float ny = (y / 127f) * 2f - 1f;
+                    float yAlpha = Mathf.Pow(Mathf.Max(0f, 1f - ny * ny), 1.4f);
+                    for (int x = 0; x < 32; x++)
+                    {
+                        float nx = (x / 31f) * 2f - 1f;
+                        float xAlpha = Mathf.Pow(Mathf.Max(0f, 1f - nx * nx), 2.2f);
+                        float a = xAlpha * yAlpha;
+                        tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                    }
+                }
+                tex.Apply();
+                File.WriteAllBytes(rainPath, tex.EncodeToPNG());
+                AssetDatabase.ImportAsset(rainPath);
+                ConfigureAsParticleSprite(rainPath);
+            }
+
+            string softPath = Path.Combine(ResTexturesPath, "Tex_SoftParticle.png");
+            if (!File.Exists(softPath))
+            {
+                Texture2D tex = new Texture2D(64, 64, TextureFormat.RGBA32, true);
+                for (int y = 0; y < 64; y++)
+                {
+                    float ny = (y / 63f) * 2f - 1f;
+                    for (int x = 0; x < 64; x++)
+                    {
+                        float nx = (x / 63f) * 2f - 1f;
+                        float r = Mathf.Sqrt(nx * nx + ny * ny);
+                        float a = Mathf.Clamp01(1f - r);
+                        a = a * a * (3f - 2f * a);
+                        tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                    }
+                }
+                tex.Apply();
+                File.WriteAllBytes(softPath, tex.EncodeToPNG());
+                AssetDatabase.ImportAsset(softPath);
+                ConfigureAsParticleSprite(softPath);
+            }
+        }
+
+        private static void ConfigureAsParticleSprite(string path)
+        {
+            TextureImporter importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer != null)
+            {
+                importer.textureType = TextureImporterType.Default;
+                importer.alphaIsTransparency = true;
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.SaveAndReimport();
+            }
+        }
+
+        private static void SaveParticleMaterial(string path, Shader shader, Texture2D mainTex, bool additive)
+        {
+            Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            bool created = (mat == null);
+            if (created) mat = new Material(shader);
+            else mat.shader = shader;
+
+            mat.SetFloat("_Surface", 1f);
+            mat.SetFloat("_Blend", additive ? 2f : 0f);
+            mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            mat.SetInt("_DstBlend", (int)(additive ? UnityEngine.Rendering.BlendMode.One : UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha));
+            mat.SetInt("_ZWrite", 0);
+            mat.SetColor("_BaseColor", Color.white);
+            if (mainTex != null) mat.SetTexture("_BaseMap", mainTex);
+            mat.renderQueue = 3000;
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            if (additive) mat.EnableKeyword("_BLENDMODE_ADD");
+            else mat.DisableKeyword("_BLENDMODE_ADD");
+
+            if (created) AssetDatabase.CreateAsset(mat, path);
+            else EditorUtility.SetDirty(mat);
         }
 
         private static void SaveMaterial(string fileName, Shader shader, System.Action<Material> configure)
@@ -272,12 +371,15 @@ namespace NightWarden.EditorTools
 
         public static void ConfigureShadowDistance(float distance)
         {
-            string pcAssetPath = "Assets/Settings/PC_RPAsset.asset";
-            var urpAsset = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(pcAssetPath);
-            if (urpAsset != null)
+            string[] rpPaths = { "Assets/Settings/PC_RPAsset.asset", "Assets/Settings/Mobile_RPAsset.asset" };
+            foreach (string assetPath in rpPaths)
             {
-                urpAsset.shadowDistance = distance;
-                EditorUtility.SetDirty(urpAsset);
+                var urpAsset = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(assetPath);
+                if (urpAsset != null)
+                {
+                    urpAsset.shadowDistance = distance;
+                    EditorUtility.SetDirty(urpAsset);
+                }
             }
         }
 
@@ -672,10 +774,16 @@ namespace NightWarden.EditorTools
                 SetLayerRecursively(sonarLightObj, 2);
             }
 
-            // 8. ThirdPersonCamera Follow Tuning for Smaller Character
+            // 8. ThirdPersonCamera Follow Tuning & URP Post-Processing Activation
             GameObject camObj = GameObject.FindWithTag("MainCamera");
             if (camObj != null)
             {
+                var uacd = camObj.GetComponent<UniversalAdditionalCameraData>();
+                if (uacd == null) uacd = camObj.AddComponent<UniversalAdditionalCameraData>();
+                uacd.renderPostProcessing = true;
+                uacd.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
+                EditorUtility.SetDirty(uacd);
+
                 var camFollow = camObj.GetComponent<ThirdPersonCameraFollow>();
                 if (camFollow != null)
                 {
@@ -687,16 +795,24 @@ namespace NightWarden.EditorTools
                 }
             }
 
-            // 9. Transform Security Guards into Eerie Spectral Ghosts with Phantom Light & Ectoplasm
+            // 9. Transform Actual Security Guards into Eerie Spectral Ghosts (Skip Waypoint folders!)
             GameObject guardsParent = GameObject.Find("--- ARMED_GUARDS ---");
             if (guardsParent != null)
             {
-                foreach (Transform guard in guardsParent.transform)
+                foreach (Transform child in guardsParent.transform)
                 {
-                    if (!guard.name.Contains("Guard")) continue;
-
-                    var gVis = guard.GetComponent<GhostVisuals>();
-                    if (gVis == null) guard.gameObject.AddComponent<GhostVisuals>();
+                    if (child.GetComponent<GuardAI>() != null)
+                    {
+                        if (child.GetComponent<GhostVisuals>() == null)
+                        {
+                            child.gameObject.AddComponent<GhostVisuals>();
+                        }
+                    }
+                    else
+                    {
+                        var strayGhost = child.GetComponent<GhostVisuals>();
+                        if (strayGhost != null) Object.DestroyImmediate(strayGhost);
+                    }
                 }
             }
 
@@ -778,31 +894,45 @@ namespace NightWarden.EditorTools
 
         private static void SetupAtmosphericRainAndSplashes()
         {
-            // Find or clean old rain systems
+            // Clean old rain systems
             GameObject oldRain = GameObject.Find("Environment_RainSystem");
             if (oldRain != null) Object.DestroyImmediate(oldRain);
 
-            Camera mainCam = Camera.main;
-            Transform rainParent = (mainCam != null) ? mainCam.transform : null;
-
+            GameObject envParent = GameObject.Find("--- DISTRICT_ENVIRONMENT ---");
             GameObject rainObj = GameObject.Find("Camera_RainSystem");
             if (rainObj == null)
             {
                 rainObj = new GameObject("Camera_RainSystem");
-                if (rainParent != null) rainObj.transform.SetParent(rainParent, false);
             }
 
-            rainObj.transform.localPosition = new Vector3(0f, 9f, 6f);
-            rainObj.transform.localRotation = Quaternion.Euler(78f, 0f, 0f); // Angled down-forward
+            // Place in world space under District Environment (not camera-pitched) with RainFollowCamera
+            if (envParent != null) rainObj.transform.SetParent(envParent.transform, true);
+            else rainObj.transform.SetParent(null, true);
+
+            rainObj.transform.position = new Vector3(0f, 14f, -34f);
+            rainObj.transform.rotation = Quaternion.Euler(84f, 12f, 0f);
+
+            if (rainObj.GetComponent<RainFollowCamera>() == null)
+            {
+                rainObj.AddComponent<RainFollowCamera>();
+            }
 
             var ps = rainObj.GetComponent<ParticleSystem>();
             if (ps == null) ps = rainObj.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+            // Soft muted nudish-magenta rain gradient
+            Color nudeMagentaLight = new Color(0.87f, 0.54f, 0.68f, 0.54f); // Dusty rose-nude blush
+            Color nudeMagentaDeep  = new Color(0.75f, 0.42f, 0.58f, 0.40f); // Moody mauve-magenta
+
             var main = ps.main;
+            main.playOnAwake = true;
+            main.loop = true;
             main.maxParticles = 3000;
             main.startSpeed = 24f;
             main.startLifetime = 0.85f;
-            main.startSize = 0.028f;
-            main.startColor = new Color(0.72f, 0.86f, 1.0f, 0.28f); // Translucent cold rain drops
+            main.startSize = 0.036f;
+            main.startColor = new ParticleSystem.MinMaxGradient(nudeMagentaLight, nudeMagentaDeep);
             main.simulationSpace = ParticleSystemSimulationSpace.World;
 
             var emission = ps.emission;
@@ -810,13 +940,16 @@ namespace NightWarden.EditorTools
 
             var shape = ps.shape;
             shape.shapeType = ParticleSystemShapeType.Box;
-            shape.scale = new Vector3(28f, 22f, 1f);
+            shape.scale = new Vector3(32f, 28f, 1f);
 
             var psr = rainObj.GetComponent<ParticleSystemRenderer>();
             psr.renderMode = ParticleSystemRenderMode.Stretch;
-            psr.lengthScale = 2.0f;
+            psr.lengthScale = 2.4f;
             psr.velocityScale = 0.045f;
+            Material matRainDrop = AssetDatabase.LoadAssetAtPath<Material>(Path.Combine(MaterialsPath, "Mat_RainDrop_NudishMagenta.mat"));
+            if (matRainDrop != null) psr.sharedMaterial = matRainDrop;
             SetLayerRecursively(rainObj, 2); // Ignore Raycast
+            ps.Play();
 
             // Ground Rain Splashes (Parented to Player to restrict performance cost to immediate vicinity)
             GameObject playerObj = GameObject.FindWithTag("Player");
@@ -828,20 +961,33 @@ namespace NightWarden.EditorTools
                     splashObj = new GameObject("Player_GroundRainSplashes");
                     splashObj.transform.SetParent(playerObj.transform, false);
                 }
-                splashObj.transform.localPosition = new Vector3(0f, 0.02f, 0f);
+                splashObj.transform.localPosition = new Vector3(0f, 0.03f, 0f);
 
                 var splashPS = splashObj.GetComponent<ParticleSystem>();
                 if (splashPS == null) splashPS = splashObj.AddComponent<ParticleSystem>();
+                splashPS.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
                 var spMain = splashPS.main;
-                spMain.maxParticles = 120; // Lightweight for Apple Silicon
-                spMain.startSpeed = 1.2f;
-                spMain.startLifetime = 0.18f;
-                spMain.startSize = 0.12f;
-                spMain.startColor = new Color(0.6f, 0.8f, 1.0f, 0.35f);
+                spMain.playOnAwake = true;
+                spMain.loop = true;
+                spMain.maxParticles = 140; // Lightweight for Apple Silicon
+                spMain.startSpeed = 1.15f;
+                spMain.startLifetime = 0.20f;
+                spMain.startSize = 0.14f;
+                spMain.startColor = new Color(0.86f, 0.54f, 0.68f, 0.44f); // Matching nudish-magenta droplet splash
                 spMain.simulationSpace = ParticleSystemSimulationSpace.World;
 
+                var spColorOverLife = splashPS.colorOverLifetime;
+                spColorOverLife.enabled = true;
+                Gradient spGrad = new Gradient();
+                spGrad.SetKeys(
+                    new[] { new GradientColorKey(new Color(0.88f, 0.56f, 0.70f), 0f), new GradientColorKey(new Color(0.74f, 0.42f, 0.58f), 1f) },
+                    new[] { new GradientAlphaKey(0.45f, 0f), new GradientAlphaKey(0f, 1f) }
+                );
+                spColorOverLife.color = spGrad;
+
                 var spEmission = splashPS.emission;
-                spEmission.rateOverTime = 65;
+                spEmission.rateOverTime = 70;
 
                 var spShape = splashPS.shape;
                 spShape.shapeType = ParticleSystemShapeType.Circle;
@@ -849,8 +995,11 @@ namespace NightWarden.EditorTools
 
                 var spRenderer = splashObj.GetComponent<ParticleSystemRenderer>();
                 spRenderer.renderMode = ParticleSystemRenderMode.Billboard;
+                Material matSplash = AssetDatabase.LoadAssetAtPath<Material>(Path.Combine(MaterialsPath, "Mat_RainSplash_NudishMagenta.mat"));
+                if (matSplash != null) spRenderer.sharedMaterial = matSplash;
 
                 SetLayerRecursively(splashObj, 2); // Ignore Raycast
+                splashPS.Play();
             }
         }
 

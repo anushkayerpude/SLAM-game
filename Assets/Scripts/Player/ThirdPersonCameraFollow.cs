@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 using NightWarden.Core;
 
 namespace NightWarden.Player
@@ -21,7 +22,7 @@ namespace NightWarden.Player
         [SerializeField] private float maxPitch = 70f;
         [SerializeField] private float defaultPitch = 12f;
         [SerializeField] private float collisionRadius = 0.25f;
-        [SerializeField] private LayerMask collisionLayers = ~0;
+        [SerializeField] private LayerMask collisionLayers = ~(1 << 2);
 
         [Header("Smart Auto-Follow (Non-Gamer Friendly)")]
         [SerializeField] private bool autoFollowPlayer = true;
@@ -47,6 +48,12 @@ namespace NightWarden.Player
             Vector3 angles = transform.eulerAngles;
             _yaw = angles.y;
             _pitch = angles.x;
+
+            // Ensure URP Post-Processing & AA remain enabled on MainCamera
+            var uacd = GetComponent<UniversalAdditionalCameraData>();
+            if (uacd == null) uacd = gameObject.AddComponent<UniversalAdditionalCameraData>();
+            uacd.renderPostProcessing = true;
+            uacd.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
         }
 
         private void LateUpdate()

@@ -65,10 +65,21 @@ namespace NightWarden.SLAM
 
             if (pointCloudMaterial == null)
             {
+                pointCloudMaterial = Resources.Load<Material>("Materials/Mat_PointCloudURP");
+            }
+
+            if (pointCloudMaterial == null)
+            {
                 Shader shader = Shader.Find("Universal Render Pipeline/Particles/Unlit") 
                              ?? Shader.Find("Particles/Standard Unlit") 
                              ?? Shader.Find("Sprites/Default");
                 pointCloudMaterial = new Material(shader);
+                pointCloudMaterial.SetFloat("_Surface", 1f);
+                pointCloudMaterial.SetFloat("_Blend", 2f);
+                pointCloudMaterial.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                pointCloudMaterial.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.One);
+                pointCloudMaterial.SetInt("_ZWrite", 0);
+                pointCloudMaterial.renderQueue = 3000;
                 pointCloudMaterial.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
                 pointCloudMaterial.EnableKeyword("_BLENDMODE_ADD");
                 pointCloudMaterial.SetColor("_BaseColor", Color.white);

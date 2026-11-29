@@ -29,6 +29,12 @@ namespace NightWarden.AI
 
         private void Awake()
         {
+            if (GetComponent<GuardAI>() == null || GetComponent<GhostVisuals>() != this)
+            {
+                Destroy(this);
+                return;
+            }
+
             _seed = Random.Range(0f, 100f);
             _agent = GetComponent<NavMeshAgent>();
 
@@ -45,10 +51,9 @@ namespace NightWarden.AI
                 Shader litShader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
                 _ghostMaterial = new Material(litShader);
                 _ghostMaterial.name = "Mat_Ghost_Instance";
-                
-                // Configure transparent surface in URP
-                _ghostMaterial.SetFloat("_Surface", 1f); // Transparent
-                _ghostMaterial.SetFloat("_Blend", 0f);   // Alpha
+
+                _ghostMaterial.SetFloat("_Surface", 1f);
+                _ghostMaterial.SetFloat("_Blend", 0f);
                 _ghostMaterial.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
                 _ghostMaterial.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
                 _ghostMaterial.SetInt("_ZWrite", 0);
@@ -63,29 +68,37 @@ namespace NightWarden.AI
                 mr.material = _ghostMaterial;
             }
 
-            // Create Piercing Floating Ghost Eyes
             CreateGhostEye("Ghost_Eye_Left", new Vector3(-0.16f, 0.72f, 0.42f));
             CreateGhostEye("Ghost_Eye_Right", new Vector3(0.16f, 0.72f, 0.42f));
 
-            // Floating Spectral Shroud / Tapering Ghost Tail
-            GameObject tail = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            tail.name = "Ghost_SpectralTail";
-            tail.transform.SetParent(transform, false);
-            tail.transform.localPosition = new Vector3(0f, -0.65f, -0.15f);
-            tail.transform.localRotation = Quaternion.Euler(25f, 0f, 0f);
-            tail.transform.localScale = new Vector3(0.55f, 0.55f, 0.55f);
-            Destroy(tail.GetComponent<Collider>());
+            Transform existingTail = transform.Find("Ghost_SpectralTail");
+            GameObject tail = existingTail != null ? existingTail.gameObject : GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            if (existingTail == null)
+            {
+                tail.name = "Ghost_SpectralTail";
+                tail.transform.SetParent(transform, false);
+                tail.transform.localPosition = new Vector3(0f, -0.65f, -0.15f);
+                tail.transform.localRotation = Quaternion.Euler(25f, 0f, 0f);
+                tail.transform.localScale = new Vector3(0.55f, 0.55f, 0.55f);
+                Destroy(tail.GetComponent<Collider>());
+            }
+            tail.layer = 2;
             if (_ghostMaterial != null) tail.GetComponent<MeshRenderer>().material = _ghostMaterial;
         }
 
         private void CreateGhostEye(string eyeName, Vector3 localPos)
         {
-            GameObject eye = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            eye.name = eyeName;
-            eye.transform.SetParent(transform, false);
-            eye.transform.localPosition = localPos;
-            eye.transform.localScale = Vector3.one * 0.14f;
-            Destroy(eye.GetComponent<Collider>());
+            Transform existing = transform.Find(eyeName);
+            GameObject eye = existing != null ? existing.gameObject : GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            if (existing == null)
+            {
+                eye.name = eyeName;
+                eye.transform.SetParent(transform, false);
+                eye.transform.localPosition = localPos;
+                eye.transform.localScale = Vector3.one * 0.14f;
+                Destroy(eye.GetComponent<Collider>());
+            }
+            eye.layer = 2;
 
             Shader litShader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
             Material eyeMat = new Material(litShader);
@@ -100,15 +113,22 @@ namespace NightWarden.AI
             _spotlight = GetComponentInChildren<Light>();
             if (_spotlight != null)
             {
-                _spotlight.color = new Color(0.2f, 1.0f, 0.9f); // Phantom teal
-                _spotlight.intensity = 4.0f;
+                _spotlight.color = new Color(0.2f, 1.0f, 0.9f);
+                _spotlight.intensity = 3.8f;
                 _spotlight.range = 24f;
             }
 
-            // Ambient ghost aura light
+            Transform existingAura = transform.Find("Ghost_AuraLight");
+            if (existingAura != null)
+            {
+                _auraLight = existingAura.GetComponent<Light>();
+                return;
+            }
+
             GameObject auraObj = new GameObject("Ghost_AuraLight");
             auraObj.transform.SetParent(transform, false);
             auraObj.transform.localPosition = Vector3.up * 0.8f;
+            auraObj.layer = 2;
             _auraLight = auraObj.AddComponent<Light>();
             _auraLight.type = LightType.Point;
             _auraLight.color = new Color(0.1f, 0.95f, 0.85f);
@@ -119,11 +139,22 @@ namespace NightWarden.AI
 
         private void SetupEctoplasmParticles()
         {
-            GameObject ectoObj = new GameObject("Ghost_EctoplasmParticles");
-            ectoObj.transform.SetParent(transform, false);
-            ectoObj.transform.localPosition = Vector3.zero;
+            Transform existingEcto = transform.Find("Ghost_EctoplasmParticles");
+            GameObject ectoObj;
+            if (existingEcto != null)
+            {
+                ectoObj = existingEcto.gameObject;
+                _ectoParticles = ectoObj.GetComponent<ParticleSystem>();
+            }
+            else
+            {
+                ectoObj = new GameObject("Ghost_EctoplasmParticles");
+                ectoObj.transform.SetParent(transform, false);
+                ectoObj.transform.localPosition = Vector3.zero;
+                _ectoParticles = ectoObj.AddComponent<ParticleSystem>();
+            }
+            ectoObj.layer = 2;
 
-            _ectoParticles = ectoObj.AddComponent<ParticleSystem>();
             var main = _ectoParticles.main;
             main.maxParticles = 65;
             main.startLifetime = 0.8f;
@@ -141,7 +172,7 @@ namespace NightWarden.AI
 
             var velOverLifetime = _ectoParticles.velocityOverLifetime;
             velOverLifetime.enabled = true;
-            velOverLifetime.y = new ParticleSystem.MinMaxCurve(0.6f); // Drift upwards
+            velOverLifetime.y = new ParticleSystem.MinMaxCurve(0.6f);
 
             var colorOverLifetime = _ectoParticles.colorOverLifetime;
             colorOverLifetime.enabled = true;
@@ -151,20 +182,37 @@ namespace NightWarden.AI
                 new GradientAlphaKey[] { new GradientAlphaKey(0.5f, 0f), new GradientAlphaKey(0f, 1f) }
             );
             colorOverLifetime.color = grad;
+
+            var psr = ectoObj.GetComponent<ParticleSystemRenderer>();
+            if (psr != null)
+            {
+                Material ectoMat = Resources.Load<Material>("Materials/Mat_GhostEctoplasmURP");
+                if (ectoMat == null)
+                {
+                    Shader s = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Sprites/Default");
+                    ectoMat = new Material(s);
+                    ectoMat.SetFloat("_Surface", 1f);
+                    ectoMat.SetFloat("_Blend", 0f);
+                    ectoMat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                    ectoMat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                    ectoMat.SetInt("_ZWrite", 0);
+                    ectoMat.SetColor("_BaseColor", Color.white);
+                    ectoMat.renderQueue = 3000;
+                }
+                psr.sharedMaterial = ectoMat;
+            }
         }
 
         private void Update()
         {
             if (_isEliminated) return;
 
-            // Vertical levitation hover sine wave via NavMeshAgent baseOffset
             float hover = Mathf.Sin(Time.time * hoverFrequency + _seed) * hoverAmplitude;
             if (_agent != null && _agent.enabled)
             {
                 _agent.baseOffset = baseLevitationOffset + hover;
             }
 
-            // Pulsate spectral emission
             if (_ghostMaterial != null)
             {
                 float pulse = 1.4f + Mathf.Sin(Time.time * 4.5f + _seed) * 0.5f;
