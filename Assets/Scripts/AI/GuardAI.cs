@@ -345,7 +345,6 @@ namespace NightWarden.AI
             }
             return false;
         }
-        }
 
         private void CheckInstantLethalPassBy()
         {
